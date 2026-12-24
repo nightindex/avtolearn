@@ -1,0 +1,256 @@
+.signBook {
+  container-type: inline-size;
+}
+.signTools,
+.signHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.signTools h2,
+.signHeading h2 {
+  font-size: 21px;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.signTools .search {
+  margin: 0;
+  width: min(100%, 390px);
+  color: var(--muted);
+}
+.signTools input {
+  min-width: 0;
+  color: var(--ink);
+}
+.signTools input::placeholder {
+  color: var(--muted);
+}
+.signGroups,
+.signGallery {
+  display: grid;
+  gap: 14px;
+}
+.signGroups {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 32px;
+}
+.signGroup,
+.signCard {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.signGroup {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 20px;
+  gap: 18px;
+  padding: 16px 20px;
+}
+.signGroup img {
+  height: 64px;
+  width: 64px;
+  object-fit: contain;
+}
+.signGroup strong {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.signGroup small {
+  display: block;
+  margin-top: 4px;
+}
+.signGroup svg,
+.signGroup small,
+.signHeading small,
+.signHeading span {
+  color: var(--muted);
+}
+.signHeading span {
+  margin-left: 6px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.signHeading small,
+.signGroup small {
+  font-size: 14px;
+  font-weight: 600;
+}
+.signGallery {
+  grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr));
+}
+.signCard {
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: center;
+  gap: 5px;
+  line-height: 1.4;
+  font-weight: 650;
+  font-size: 14px;
+}
+.signCard img {
+  width: 100%;
+  height: 100px;
+  object-fit: contain;
+  margin: 2px 0 10px;
+}
+.signCard b {
+  color: var(--accent);
+  font-size: 15px;
+}
+.signCard:hover,
+.signGroup:hover {
+  border-color: var(--accent);
+}
+.signGroup:hover svg {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signCard,
+  .signGroup {
+    transition: border-color 0.18s;
+  }
+  .signGroup svg {
+    transition: transform 0.18s;
+  }
+  .signGroup:hover svg {
+    transform: translateX(3px);
+  }
+}
+.signDialog {
+  width: min(600px, 94vw);
+  max-width: 94vw;
+  max-height: 94dvh;
+}
+body:has(.signDialog[open]) {
+  overflow: hidden;
+}
+.signDetail {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+.signDetail > .between {
+  padding: 12px 20px;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.signDetail > .between:last-child {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  font-variant-numeric: tabular-nums;
+}
+.signBody {
+  padding: 20px 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.signBody:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.signLarge,
+.signExample,
+.signBody audio {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto 16px;
+}
+.signLarge {
+  height: min(20dvh, 164px);
+  object-fit: contain;
+}
+.signBody h2 {
+  font-size: 20px;
+  line-height: 1.35;
+  text-align: center;
+  margin: 0 0 16px;
+}
+.signBody p {
+  white-space: pre-line;
+  line-height: 1.7;
+}
+.signExample,
+.signBody video {
+  border-radius: 10px;
+  max-height: 44dvh;
+  object-fit: contain;
+}
+@container (max-width:740px) {
+  .signGroup {
+    padding: 14px;
+    grid-template-columns: 48px minmax(0, 1fr) 16px;
+    gap: 10px;
+  }
+  .signGroup img {
+    width: 48px;
+    height: 48px;
+  }
+  .signGroup strong {
+    font-size: 15px;
+  }
+  .signTools .search {
+    width: 100%;
+  }
+  .signTools,
+  .signHeading {
+    gap: 6px;
+  }
+  .signHeading h2,
+  .signTools h2 {
+    font-size: 19px;
+  }
+  .signGallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@container (max-width:560px) {
+  .signGroups {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-bottom: 24px;
+  }
+  .signGroup {
+    padding: 11px 14px;
+    gap: 14px;
+  }
+  .signGroup small {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .signGallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .signCard {
+    padding: 12px 9px;
+    font-size: 13px;
+  }
+  .signCard img {
+    height: 78px;
+  }
+  .signHeading small {
+    width: 100%;
+    font-size: 13px;
+  }
+  .signDetail > .between,
+  .signBody {
+    padding: 12px;
+  }
+  .signDetail .soft,
+  .signDetail .primary {
+    padding: 8px;
+    gap: 3px;
+    font-size: 13px;
+  }
+  .signDetail > .between:last-child {
+    font-size: 12px;
+    gap: 4px;
+  }
+}

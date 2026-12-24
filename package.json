@@ -1,42 +1,27 @@
 {
-  "name": "avtolearn-ai-studio",
-  "version": "1.0.0",
+  "name": "avtolearn",
   "private": true,
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:server": "node server/index.js",
-    "dev:client": "vite --host 127.0.0.1 --port 5177 --strictPort",
-    "typecheck": "tsc -b --pretty false",
-    "test": "node --test test/*.test.cjs",
-    "check": "npm run typecheck && npm test",
-    "download:subjects": "node tools/download-subjects.cjs",
-    "download:exam-questions": "node tools/download-exam-questions.cjs",
-    "mirror:exam-media": "node tools/mirror-exam-media.cjs",
-    "download:road-signs": "node tools/download-road-signs.cjs",
-    "download:penalties": "node tools/download-penalties.cjs",
-    "db:backup": "node tools/backup-db.cjs",
-    "build": "npm run typecheck && vite build",
-    "start": "node server/index.js"
+    "dev": "vite --host 127.0.0.1 --port 5178 --strictPort",
+    "check": "tsc --noEmit && node tools/check-catalog.mjs",
+    "build": "npm run check && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4178 --strictPort"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "^5.1.2",
-    "concurrently": "^10.0.3",
-    "dompurify": "^3.4.11",
-    "lucide-react": "^0.561.0",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
-    "typescript": "^5.9.3",
-    "vite": "^8.0.16"
+    "@fontsource-variable/manrope": "^5.2.0",
+    "dompurify": "3.4.11",
+    "lucide-react": "0.561.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
   },
   "devDependencies": {
-    "@types/node": "^24.10.2",
-    "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.3"
-  },
-  "description": "Modern local-first driving education dashboard inspired by Eavtota'lim.",
-  "main": "index.js",
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+    "@types/react": "19.2.16",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "5.9.3",
+    "vite": "8.0.16"
+  }
 }

@@ -1,0 +1,330 @@
+.studyList {
+  container-type: inline-size;
+  --gap: clamp(12px, 1.7vw, 24px);
+}
+.studyOverview,
+.studyActions,
+.studyMeter > div,
+.studyTools,
+.studyFilters,
+.studyRows li,
+.studyState {
+  display: flex;
+  align-items: center;
+}
+.studyOverview {
+  background: var(--paper);
+  padding: 20px var(--gap);
+  border-radius: 16px;
+  gap: 20px 5%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.studyMeter {
+  flex: 1 1 240px;
+}
+.studyMeter > div {
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: 16px;
+}
+.studyMeter strong b {
+  margin-left: 8px;
+}
+.studyMeter > div > b {
+  color: var(--accent);
+}
+.studyMeter progress {
+  display: block;
+  height: 8px;
+  margin-top: 12px;
+}
+.studyActions {
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.studyActions .text {
+  white-space: nowrap;
+}
+.studyStart {
+  min-height: 48px;
+}
+.studyStart:disabled {
+  opacity: 0.55;
+}
+.studyList .mistakeTools {
+  margin: 8px 0 0;
+  padding-inline: 4px;
+  font-size: 13px;
+}
+.studyTools {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--bg);
+  gap: 12px;
+  justify-content: space-between;
+  padding: 16px 0;
+  flex-wrap: wrap;
+}
+.studyTools .search {
+  flex: 1 1 245px;
+  margin: 0;
+  max-width: 420px;
+  min-width: 0;
+  color: var(--muted);
+}
+.studyTools input {
+  min-width: 0;
+  color: var(--ink);
+}
+.studyTools input::placeholder {
+  color: var(--muted);
+}
+.studyFilters {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.studyFilters button {
+  font-size: 14px;
+  color: var(--muted);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  gap: 7px;
+}
+.studyFilters button:hover {
+  background: var(--paper);
+}
+.studyFilters b {
+  font-size: 13px;
+  color: var(--ink);
+}
+.studyFilters [data-state='right'] b,
+.studyState[data-state='right'] {
+  color: var(--success);
+}
+.studyFilters [data-state='wrong'] b,
+.studyState[data-state='wrong'] {
+  color: var(--red);
+}
+.studyFilters button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--accent);
+}
+.studyFilters button[aria-pressed='true'] b {
+  color: inherit;
+}
+.studyRows {
+  background: var(--paper);
+  border-radius: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.studyRows li {
+  padding-right: 12px;
+}
+.studyRows li:first-child {
+  border-radius: 16px 16px 0 0;
+}
+.studyRows li:last-child {
+  border-radius: 0 0 16px 16px;
+}
+.studyRows li + li {
+  border-top: 1px solid var(--line);
+}
+.studyOpen {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 56px 96px minmax(0, 1fr) 128px;
+  grid-template-areas: 'num thumb title state';
+  gap: var(--gap);
+  padding: 15px var(--gap);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 650;
+  scroll-margin-block: 170px 90px;
+}
+.studyOpen:focus-visible {
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+.studyNumber {
+  grid-area: num;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.studyThumb {
+  grid-area: thumb;
+  aspect-ratio: 16/9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--track);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.studyThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.studyTitle {
+  grid-area: title;
+  overflow-wrap: anywhere;
+}
+.studyState {
+  grid-area: state;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.studyState svg {
+  width: 17px;
+  height: 17px;
+}
+.studyMark {
+  color: var(--muted);
+  width: 44px;
+  height: 44px;
+  flex: none;
+  scroll-margin-block: 200px 110px;
+}
+.studyMark[aria-pressed='true'],
+.studyMark:hover {
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .studyRows li:hover {
+    background: var(--wash);
+  }
+}
+.studyMore {
+  display: flex;
+  margin: 18px auto;
+}
+.studyNone,
+.studyEmpty {
+  text-align: center;
+  padding: clamp(24px, 5vw, 70px) 16px;
+}
+.studyNone p,
+.studyEmpty p {
+  color: var(--muted);
+  max-width: 48ch;
+  margin: 8px auto 18px;
+}
+.studyEmpty .studyRoad {
+  width: 170px;
+  height: 94px;
+  margin-bottom: 12px;
+}
+.studyEmpty h2 {
+  margin: 0;
+}
+@container (max-width:815px) {
+  .studyTools .search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .studyFilters {
+    width: 100%;
+  }
+  .studyOpen {
+    grid-template-columns: 48px 80px minmax(0, 1fr);
+    grid-template-areas: 'num thumb title' 'num thumb state';
+    gap: 7px 12px;
+  }
+  .studyActions {
+    gap: 10px;
+  }
+  .studyOverview {
+    gap: 14px;
+  }
+}
+@container (max-width:560px) {
+  .studyOverview {
+    padding: 16px;
+  }
+  .studyMeter > div {
+    font-size: 15px;
+  }
+  .studyActions {
+    width: 100%;
+    flex-direction: column-reverse;
+    gap: 5px;
+  }
+  .studyStart {
+    width: 100%;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 10px;
+  }
+  .studyList .mistakeTools {
+    gap: 0;
+    align-items: start;
+    margin-top: 12px;
+  }
+  .studyList .resetProgress {
+    min-height: 36px;
+  }
+  .studyTools {
+    gap: 8px;
+    padding: 10px 0;
+  }
+  .studyFilters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .studyFilters button {
+    min-height: 38px;
+    background: var(--paper);
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  .studyFilters button:first-child:nth-last-child(3) {
+    grid-column: 1/-1;
+  }
+  .studyRows li {
+    align-items: flex-start;
+    position: relative;
+    padding: 0;
+  }
+  .studyOpen {
+    grid-template-columns: minmax(0, 1fr) 82px 28px;
+    grid-template-areas: 'num thumb .' 'state thumb .' 'title title title';
+    padding: 12px 14px 16px;
+    gap: 5px 8px;
+    scroll-margin-top: 190px;
+    font-size: 14px;
+  }
+  .studyNumber {
+    font-size: 13px;
+  }
+  .studyState {
+    min-height: 20px;
+    font-size: 12px;
+  }
+  .studyTitle {
+    margin-top: 5px;
+  }
+  .studyMark {
+    position: absolute;
+    right: 4px;
+    top: 1px;
+  }
+}
+@media (max-height: 580px) {
+  .studyTools {
+    position: static;
+  }
+}

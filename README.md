@@ -1,86 +1,32 @@
-# Avtolearn AI Studio
+# AvtoLearn
 
-Modern local-first driving education dashboard inspired by Eavtota'lim.
+Driving theory practice in Russian and Uzbek (Latin and Cyrillic). Includes timed exams, ticket practice, mistake review, progress history, road signs, lessons and fines.
 
-## Run
+## Local development
 
-```bash
-npm install
-npm run build
-npm start
-```
+Use Node.js 22.12+ and npm. Run from the repository root.
 
-Open:
-
-```text
-http://127.0.0.1:5180
-```
-
-## Development
-
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-Client runs on `http://127.0.0.1:5177` and proxies `/api` to the local server.
+Open http://127.0.0.1:5178. Learner progress is stored in local storage for the current browser and origin.
 
-## AI Tutor
+## Build and publish
 
-The tutor works offline with deterministic local answers. To use OpenRouter, set:
-
-```bash
-set OPENROUTER_API_KEY=your_key_here
+```sh
+npm run check
+npm run build
+npm run preview
 ```
 
-Optional:
+Serve the entire `dist/` directory at the web root. Preview runs at http://127.0.0.1:4178. Allow roughly 2.1 GB for the production files, including videos.
 
-```bash
-set OPENROUTER_MODEL=openai/gpt-oss-120b:free
-set OPENROUTER_FALLBACK_MODEL=nvidia/nemotron-3-super-120b-a12b:free
-set OPENROUTER_SITE_URL=http://127.0.0.1:5177
-set OPENROUTER_APP_NAME=AvtoLearn AI Studio
-set AI_TUTOR_RATE_WINDOW_MS=60000
-set AI_TUTOR_RATE_MAX=12
-set AI_TUTOR_DAILY_MAX=200
-set AI_TUTOR_PROVIDER_TIMEOUT_MS=25000
-set AI_TUTOR_MAX_MESSAGE_CHARS=2500
-set AI_HISTORY_RETENTION_DAYS=90
-```
+## Project layout
 
-OpenAI is still supported as a secondary provider if OpenRouter is not configured:
-
-```bash
-set OPENAI_API_KEY=your_key_here
-set OPENAI_MODEL=gpt-4.1-mini
-```
-
-For production, always set a long random `SESSION_SECRET`; the server refuses to start with `NODE_ENV=production` if it is missing.
-
-On the first production startup, also set an explicit bootstrap admin:
-
-```bash
-set BOOTSTRAP_ADMIN_EMAIL=admin@example.com
-set BOOTSTRAP_ADMIN_PASSWORD=replace_with_a_long_random_password
-set BOOTSTRAP_ADMIN_NAME=Platform Administrator
-```
-
-The bootstrap admin is only created when no users exist or when those env vars are explicitly provided. Existing user passwords are not reset on restart.
-
-For a fresh local development database without bootstrap env vars, the server generates a one-time development admin password and prints it to the server log.
-
-## Data
-
-- Local dataset: `data/site-data.json`
-- SQLite database: `data/avtolearn.sqlite`
-- Local media: `public/assets/media`
-- Local static assets: `public/assets/static`
-
-The runtime app does not depend on `eavtotalim.uz`.
-
-Catalog data is imported from `data/site-data.json` only when the catalog tables are empty. To intentionally re-import source data, set:
-
-```bash
-set CATALOG_IMPORT_ON_START=true
-```
-
-Use `npm run check` for the local quality gate. It runs TypeScript and the startup regression tests.
+- `src/` contains the React and TypeScript application, translations and styles.
+- `public/catalog/` contains the authoritative JSON question banks, ticket index, reference data, lessons and logo.
+- `public/assets/` holds shared learning media. Multiple translations can reference the same file. Check references before replacing shared media.
+- `tools/check-catalog.mjs` checks question integrity, ticket references and media availability during the build.
+- `DESIGN.md` describes the visual system.
