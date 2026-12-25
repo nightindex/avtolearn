@@ -1,6 +1,16 @@
+﻿import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  Bookmark,
+  Check,
+  CircleCheck,
+  CircleX,
+  RotateCcw,
+  Search,
+  Shuffle,
+  X,
+} from 'lucide-react'
 import { ResetProgress } from './ResetProgress'
-import { useLayoutEffect, useRef, useState } from 'react'
-import { Bookmark, ArrowRight, CircleCheck, CircleDashed, RotateCcw, Shuffle, CircleX } from 'lucide-react'
 import { quantity, type Text } from './i18n'
 import {
   ticketStatus,
@@ -14,11 +24,18 @@ import { media, type Bank, type Ticket } from './catalog'
 import './tickets.css'
 
 const filters = {
-  allTickets: 'all',
-  untouched: 'fresh',
-  passedTickets: 'passed',
-  failedTickets: 'failed',
-  keepTickets: 'saved',
+  all: 'allTickets',
+  fresh: 'untouched',
+  passed: 'passedTickets',
+  failed: 'failedTickets',
+  saved: 'keepTickets',
+} as const
+const emptyHints = {
+  saved: 'saveTicketHint',
+  failed: 'noFailedTickets',
+  fresh: 'noFreshTickets',
+  passed: 'noTickets',
+  all: 'noTickets',
 } as const
 type Props = {
   tickets: Ticket[]
@@ -33,23 +50,37 @@ type Props = {
 
 export function Tickets({ tickets, bank, profile, t, start, save, resetTickets, origin }: Props) {
   const [filter, setFilter] = useState<TicketFilter>(origin?.filter ?? 'all')
+  const [query, setQuery] = useState(origin?.query ?? '')
   const book = useRef<HTMLElement>(null)
+  const search = useRef<HTMLInputElement>(null)
   const saved = profile.savedTickets ?? []
   const rows = tickets.map((ticket) => {
     const result = profile.ticketResults?.[ticket.id]
     const status: 'fresh' | 'passed' | 'failed' = result ? ticketStatus(result.score, result.total) : 'fresh'
     return { ticket, result, status, marked: saved.includes(ticket.id) }
   })
-  const counts = { all: rows.length, fresh: 0, passed: 0, failed: 0, saved: 0 }
-  for (const row of rows) {
-    counts[row.status]++
-    if (row.marked) counts.saved++
+  const tally = (items: typeof rows) => {
+    const counts = { all: items.length, fresh: 0, passed: 0, failed: 0, saved: 0 }
+    for (const row of items) {
+      counts[row.status]++
+      if (row.marked) counts.saved++
+    }
+    return counts
   }
+  const counts = tally(rows)
+  const matches = rows.filter(({ ticket }) => String(ticket.id).startsWith(query))
+  const totals = query ? tally(matches) : counts
   const solved = counts.passed + counts.failed
-  const list = rows.filter(
-    (row) => filter === 'all' || row.status === filter || (filter === 'saved' && row.marked),
+  const allPassed = counts.all > 0 && counts.passed === counts.all
+  const list = matches.filter(
+    ({ status, marked }) => filter === 'all' || status === filter || (filter === 'saved' && marked),
   )
-  const suggestion = rows.find((row) => row.status === 'fresh') ?? rows.find((row) => row.status === 'failed')
+  // Keep the recommendation and random pick within the learner's current selection.
+  const suggestion =
+    list.find((row) => String(row.ticket.id) === query) ??
+    list.find((row) => row.status === 'fresh') ??
+    list.find((row) => row.status === 'failed') ??
+    list[0]
   const next = suggestion?.ticket
   const image = next?.ids
     .map((id) => (bank.exceptions[next.id + ':' + id] ?? bank.items[id])?.image)
@@ -69,7 +100,9 @@ export function Tickets({ tickets, bank, profile, t, start, save, resetTickets, 
     const target = button ?? root.querySelector<HTMLButtonElement>('.ticketFilters [aria-pressed=true]')
     if (!target) return
     target.focus({ preventScroll: true })
-    window.scrollBy(0, target.getBoundingClientRect().top - top)
+    // A pinned recommendation can have the same top offset across many rows.
+    if (source === 'next' && origin.scroll !== undefined) window.scrollTo(0, origin.scroll)
+    else window.scrollBy(0, target.getBoundingClientRect().top - top)
     target.scrollIntoView({ block: 'nearest' })
   }, [origin])
 
@@ -78,7 +111,7 @@ export function Tickets({ tickets, bank, profile, t, start, save, resetTickets, 
       mode: 'tickets',
       ticket: ticket.id,
       ids: ticket.ids,
-      origin: { filter, source, top: button.getBoundingClientRect().top },
+      origin: { filter, query, source, top: button.getBoundingClientRect().top, scroll: window.scrollY },
     })
   }
   function toggleMark(id: number, marked: boolean, index: number) {
@@ -92,199 +125,275 @@ export function Tickets({ tickets, bank, profile, t, start, save, resetTickets, 
     }
     save(marked ? saved.filter((item) => item !== id) : [...saved, id])
   }
+  function choose(value: TicketFilter) {
+    setFilter(value)
+  }
+
   return (
     <section className="ticketBook" ref={book}>
-      <div className="ticketOverview">
-        <div className="ticketMeter">
-          <div className="meterHeading">
-            <h2>{t('solvedTickets')}</h2>
-            <span className="ts-title">
-              <b>{solved}</b> / {counts.all}
-            </span>
+      <div className="ticketLayout">
+        <div className="ticketControls">
+          <div className="ticketTools">
+            <div className="ticketHeading">
+              <h2>{t('selectTicket')}</h2>
+              <small>
+                {t('ticketGoal')} {passPercent}%
+              </small>
+            </div>
+            <div className="ticketSearch">
+              <Search />
+              <input
+                ref={search}
+                aria-label={t('findTicket')}
+                placeholder={t('findTicket')}
+                inputMode="numeric"
+                enterKeyHint="go"
+                value={query}
+                onChange={(e) =>
+                  setQuery(
+                    e.target.value
+                      .replace(/\D/g, '')
+                      .replace(/^0+(?=\d)/, '')
+                      .slice(0, 5),
+                  )
+                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setQuery('')
+                  if (
+                    e.key === 'Enter' &&
+                    query &&
+                    next &&
+                    (String(next.id) === query || list.length === 1) &&
+                    !e.repeat
+                  ) {
+                    book.current
+                      ?.querySelector<HTMLButtonElement>('.ticketOpen[data-id="' + next.id + '"]')
+                      ?.click()
+                  }
+                }}
+              />
+              {query && (
+                <button
+                  aria-label={t('clearTicketNumber')}
+                  onClick={() => {
+                    setQuery('')
+                    search.current?.focus()
+                  }}
+                >
+                  <X />
+                </button>
+              )}
+            </div>
+            <button
+              className="drawTicket"
+              data-launch="random"
+              aria-label={t('drawTicket')}
+              title={t('drawTicket')}
+              disabled={!list.length}
+              onClick={(e) =>
+                launch(list[Math.floor(Math.random() * list.length)].ticket, 'random', e.currentTarget)
+              }
+            >
+              <Shuffle />
+              <span>{t('drawTicket')}</span>
+            </button>
+            {solved > 0 && (
+              <ResetProgress
+                t={t}
+                scope="tickets"
+                count={solved}
+                confirm={() => {
+                  choose('all')
+                  setQuery('')
+                  resetTickets()
+                  search.current?.focus()
+                }}
+              />
+            )}
           </div>
-          <div className="ticketScale" role="group" aria-label={t('ticketProgress')}>
-            {(['passed', 'failed', 'fresh'] as const).map((value) => {
-              const label =
-                t(value === 'passed' ? 'passedTickets' : value === 'failed' ? 'failedTickets' : 'untouched') +
-                ' ' +
-                counts[value]
-              return (
-                counts[value] > 0 && (
-                  <button
-                    key={value}
-                    data-status={value}
-                    style={{ flex: counts[value] }}
-                    aria-label={label}
-                    title={label}
-                    aria-pressed={filter === value}
-                    onClick={() => setFilter(filter === value ? 'all' : value)}
-                  />
-                )
-              )
-            })}
-          </div>
-          <div className="ticketTotals">
-            {(['passed', 'failed', 'fresh'] as const).map((value) => (
+          <div className="ticketFilters" role="group" aria-label={t('tickets')}>
+            {(Object.keys(filters) as TicketFilter[]).map((value) => (
               <button
                 key={value}
                 data-status={value}
-                onClick={() => setFilter(filter === value ? 'all' : value)}
                 aria-pressed={filter === value}
+                aria-label={t(filters[value]) + ' ' + totals[value]}
+                title={t(filters[value])}
+                onClick={() => choose(value)}
               >
-                <i />
-                {t(
-                  value === 'passed'
-                    ? 'passedTickets'
-                    : value === 'failed'
-                      ? 'failedTickets'
-                      : 'remainingTickets',
-                )}{' '}
-                <b>{counts[value]}</b>
+                {value === 'saved' && <Bookmark fill={filter === 'saved' ? 'currentColor' : 'none'} />}
+                <span>{t(filters[value])}</span>
+                <b>{totals[value]}</b>
               </button>
             ))}
           </div>
         </div>
-        {next ? (
-          <div className="nextTicket">
-            {image && <img src={media(image)} alt="" />}
-            <div>
-              <div className="nextLabel">
-                <strong>{name(next.id)}</strong>
-                <small>{quantity(next.ids.length, t)}</small>
+        <div className="ticketAside">
+          {next && (
+            <section className="nextTicket" aria-labelledby="suggestedTicket">
+              {image && (
+                <div className="ticketPicture">
+                  <img key={image} src={media(image)} alt="" />
+                </div>
+              )}
+              <div className="ticketDetails">
+                <h2 id="suggestedTicket" aria-live="polite">
+                  {name(next.id)}
+                </h2>
+                <div className="ticketRule">
+                  <span>{quantity(next.ids.length, t)}</span>
+                  <span>
+                    {t('passing')}{' '}
+                    <b>
+                      {Math.ceil((next.ids.length * passPercent) / 100)}/{next.ids.length}
+                    </b>
+                  </span>
+                </div>
+                {suggestion.result && (
+                  <div className="lastTicketResult" data-status={suggestion.status}>
+                    {t(suggestion.status)}
+                    {' · '}
+                    {t('latestScore')}{' '}
+                    <b>
+                      {suggestion.result.score}/{suggestion.result.total}
+                    </b>
+                  </div>
+                )}
+                <button
+                  className="primary ts-button"
+                  data-launch="next"
+                  aria-label={t(suggestion.result ? 'retryTicket' : 'startTicket') + ' №' + next.id}
+                  onClick={(e) => launch(next, 'next', e.currentTarget)}
+                >
+                  {suggestion.result ? (
+                    <>
+                      <RotateCcw />
+                      <span>{t('retryTicket')}</span>
+                      <span className="shortTicketLabel">{t('retry')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{t('startTicket')}</span>
+                      <span className="shortTicketLabel">{t('beginTicket')}</span>
+                      <ArrowRight />
+                    </>
+                  )}
+                </button>
               </div>
+            </section>
+          )}
+          <section className="ticketMeter" aria-label={t('ticketProgress')}>
+            <div className="meterHeading">
+              <h2>
+                {allPassed ? (
+                  <>
+                    <CircleCheck />
+                    {t('allPassed')}
+                  </>
+                ) : (
+                  t('solvedTickets')
+                )}
+              </h2>
+              <span>
+                <b>{solved}</b> / {counts.all}
+              </span>
+            </div>
+            <div className="ticketScale" aria-hidden="true">
+              <div data-status="passed" style={{ flex: counts.passed }} />
+              <div data-status="failed" style={{ flex: counts.failed }} />
+              <div style={{ flex: counts.fresh }} />
+            </div>
+            <div className="ticketTotals">
+              {(['passed', 'failed', 'fresh'] as const).map((value) => (
+                <button
+                  key={value}
+                  data-status={value}
+                  aria-pressed={filter === value}
+                  onClick={() => {
+                    setQuery('')
+                    choose(value === filter ? 'all' : value)
+                  }}
+                >
+                  <i />
+                  {t(value === 'fresh' ? 'remainingTickets' : filters[value])}
+                  <b>{counts[value]}</b>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+        <div className="ticketIndex">
+          {!list.length ? (
+            <div className="ticketEmpty" role="status">
+              {query ? <Search /> : filter === 'saved' ? <Bookmark /> : <CircleCheck />}
+              <p>{t(query ? 'noTicketMatches' : emptyHints[filter])}</p>
               <button
-                className="primary ts-button"
-                data-launch="next"
-                onClick={(e) => launch(next, 'next', e.currentTarget)}
+                className="text"
+                onClick={() => {
+                  choose('all')
+                  setQuery('')
+                  search.current?.focus()
+                }}
               >
-                {t(suggestion.result ? 'retryTicket' : solved ? 'continueStudy' : 'firstTicket')}
+                {t('showTickets')}
                 <ArrowRight />
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="nextTicket complete">
-            <CircleCheck />
-            {t('allPassed')}
-          </div>
-        )}
-      </div>
-      <div className="ticketBar">
-        <div className="ticketFilters" role="group" aria-label={t('tickets')}>
-          {(Object.keys(filters) as (keyof typeof filters)[]).map((key) => {
-            const value = filters[key]
-            return (
-              <button
-                key={key}
-                data-status={value}
-                aria-pressed={filter === value}
-                onClick={() => setFilter(filter === value ? 'all' : value)}
-              >
-                {value === 'saved' && <Bookmark />}
-                {t(key)} <b>{counts[value]}</b>
-              </button>
-            )
-          })}
+          ) : (
+            <div className="tickets">
+              {list.map(({ ticket, result, status, marked }, index) => {
+                const percent = result ? Math.round((result.score * 100) / result.total) : 0
+                const score = result
+                  ? t('right') + ' ' + result.score + '/' + result.total + ' · ' + percent + '%'
+                  : quantity(ticket.ids.length, t)
+                return (
+                  <article
+                    key={ticket.id}
+                    className="ticket"
+                    data-status={status}
+                    data-next={next?.id === ticket.id}
+                  >
+                    <button
+                      className="ticketOpen"
+                      data-id={ticket.id}
+                      aria-label={[
+                        name(ticket.id),
+                        t(status),
+                        score,
+                        t(result ? 'retry' : 'beginTicket'),
+                      ].join(', ')}
+                      title={name(ticket.id) + ' · ' + (result ? t('latestScore') + ' · ' : '') + score}
+                      onClick={(e) => launch(ticket, ticket.id, e.currentTarget)}
+                    >
+                      <strong>
+                        <span>№</span>
+                        {ticket.id}
+                      </strong>
+                      {result ? (
+                        <span className="ticketScore">
+                          {status === 'passed' ? <Check /> : <CircleX />}
+                          {result.score}/{result.total}
+                          <small>{percent}%</small>
+                        </span>
+                      ) : (
+                        <span className="ticketQuantity">{quantity(ticket.ids.length, t)}</span>
+                      )}
+                    </button>
+                    <button
+                      className="ticketMark"
+                      aria-pressed={marked}
+                      aria-label={t(marked ? 'unbookmark' : 'bookmark') + ' · ' + name(ticket.id)}
+                      title={t(marked ? 'unbookmark' : 'bookmark')}
+                      onClick={() => toggleMark(ticket.id, marked, index)}
+                    >
+                      <Bookmark fill={marked ? 'currentColor' : 'none'} />
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+          )}
         </div>
-        <button
-          className="drawTicket"
-          data-launch="random"
-          disabled={!list.length}
-          onClick={(e) =>
-            launch(list[Math.floor(Math.random() * list.length)].ticket, 'random', e.currentTarget)
-          }
-        >
-          <Shuffle />
-          {t('drawTicket')}
-        </button>
-      </div>
-      <div className="ticketKey">
-        <span>
-          {t('ticketGoal')} <b>{passPercent}%</b>
-        </span>
-        {solved > 0 && (
-          <>
-            <span>
-              <i className="hit" />
-              {t('right')}
-            </span>
-            <span>
-              <i className="miss" />
-              {t('wrong')}
-            </span>
-            <ResetProgress
-              t={t}
-              scope="tickets"
-              count={solved}
-              confirm={() => {
-                setFilter('all')
-                resetTickets()
-              }}
-            />
-          </>
-        )}
-      </div>
-      {!list.length && (
-        <div className="ticketEmpty" role="status">
-          <p>{filter === 'saved' ? t('saveTicketHint') : t('noTickets')}</p>
-          <button className="text" onClick={() => setFilter('all')}>
-            {t('showTickets')}
-            <ArrowRight />
-          </button>
-        </div>
-      )}
-      <div className="tickets">
-        {list.map(({ ticket, result, status, marked }, index) => {
-          const StateIcon = status === 'passed' ? CircleCheck : status === 'failed' ? CircleX : CircleDashed
-          return (
-            <article key={ticket.id} className="ticket" data-status={status}>
-              <button
-                className="ticketOpen"
-                data-id={ticket.id}
-                onClick={(e) => launch(ticket, ticket.id, e.currentTarget)}
-              >
-                <span className="ticketBody">
-                  <strong className="ticketTitle">{name(ticket.id)}</strong>
-                  {result ? (
-                    <span className="ticketScore" title={t('latestScore')}>
-                      <span>
-                        <b className="ts-title">{Math.round((result.score * 100) / result.total)}%</b>{' '}
-                        <small>
-                          {t('right')} {result.score}/{result.total}
-                        </small>
-                      </span>
-                      <span className="scoreStrip" aria-hidden="true">
-                        {Array.from({ length: result.total }, (_, i) => (
-                          <i key={i} className={i < result.score ? 'hit' : 'miss'} />
-                        ))}
-                      </span>
-                    </span>
-                  ) : (
-                    <small>{quantity(ticket.ids.length, t)}</small>
-                  )}
-                </span>
-                <span className="ticketStub">
-                  <span className="ticketState">
-                    <StateIcon />
-                    {t(status)}
-                  </span>
-                  <span className="ticketAction">
-                    {t(result ? 'retry' : 'beginTicket')}
-                    {result ? <RotateCcw /> : <ArrowRight />}
-                  </span>
-                </span>
-              </button>
-              <button
-                className="ticketMark"
-                aria-pressed={marked}
-                aria-label={t(marked ? 'unbookmark' : 'bookmark') + ' · ' + name(ticket.id)}
-                onClick={() => toggleMark(ticket.id, marked, index)}
-              >
-                <Bookmark fill={marked ? 'currentColor' : 'none'} />
-              </button>
-            </article>
-          )
-        })}
       </div>
     </section>
   )

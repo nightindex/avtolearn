@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useSyncExternalStore, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   House,
+  Map as MapIcon,
+  Layers,
   Files,
   LibraryBig,
   ListChecks,
@@ -10,29 +12,28 @@ import {
   ChartNoAxesCombined,
   CircleAlert,
   ReceiptText,
-  CircleUserRound,
-  Moon,
-  Sun,
-  Globe2,
-  ChevronDown,
   Menu,
   X,
-  Check,
   PanelLeft,
   Settings,
 } from 'lucide-react'
+import { Account } from './Account'
+import { AccountTools, Preferences } from './Preferences'
+import type { Learner } from './learner'
+import { blankReading } from './merge'
+import { Login } from './Login'
 import { Home } from './Home'
 import { Results } from './Results'
 import { QuestionList } from './QuestionList'
 import { Tickets } from './Tickets'
 import { Library } from './Library'
 import { Quiz } from './Quiz'
-import { sample, read, type Bank, type Catalog, type Language } from './catalog'
-import { languages, translate, quantity } from './i18n'
+import { sample, read, type Bank, type Catalog } from './catalog'
+import { translate, quantity } from './i18n'
 import {
+  savePractice,
+  type Draft,
   evaluatePractice,
-  initial,
-  storageKey,
   record,
   draft,
   clearDraft,
@@ -44,61 +45,79 @@ import '@fontsource-variable/manrope'
 import './style.css'
 import './logbook.css'
 import './exam/exam.css'
+import './preferences.css'
 
+import { Topics } from './Topics'
+import { Autodrome, SimulatorLink } from './Autodrome'
 const nav = {
   home: House,
   tickets: Files,
+  topics: Layers,
   bank: ListChecks,
   mistakes: CircleAlert,
   saved: Bookmark,
   progress: ChartNoAxesCombined,
+  autodrome: MapIcon,
   signs: TriangleAlert,
   lessons: LibraryBig,
   penalties: ReceiptText,
 }
 const pages = Object.keys(nav) as Page[]
 
+const atLogin = () => !location.hash || location.hash === '#/login'
 const currentPage = () => pages.find((v) => location.hash === '#/' + v) ?? 'home'
 
-function App() {
-  const [p, setP] = useState(initial)
+function App({ learner }: { learner: Learner }) {
+  const { p, status } = useSyncExternalStore(learner.subscribe, learner.snapshot)
+  const setP = learner.set
+  const owner = learner.user?.id
+  const [login, setLogin] = useState(() => !owner && atLogin())
   const [page, setPage] = useState<Page>(currentPage)
   const [group, setGroup] = useState(0)
-  const [run, setRun] = useState<Run | undefined>(() => draft(p.lang)?.run)
+  const [run, setRun] = useState<Run | undefined>(() => draft(p.lang, owner)?.run)
   const [attempt, setAttempt] = useState(0)
-  const [modal, setModal] = useState<'profile' | 'random' | 'lang' | 'settings' | null>(null)
+  const [modal, setModal] = useState<'profile' | 'random' | 'settings' | null>(null)
   const [drawer, setDrawer] = useState(false)
   const narrow = p.collapsed ?? false
   const [data, setData] = useState<Catalog>()
   const [bank, setBank] = useState<Bank>()
   const [error, setError] = useState(false)
-  const [storageError, setStorageError] = useState(false)
+
   const t = translate(p.lang)
   const [listReturn, setListReturn] = useState<Run['listOrigin']>()
+  const [topicReturn, setTopicReturn] = useState<Run['topicOrigin']>()
   const [ticketReturn, setTicketReturn] = useState<Run['origin']>()
   const dialog = useRef<HTMLDialogElement>(null)
+  const focusGoal = useRef(false)
+  const restoreLanguageFocus = useRef(false)
   useEffect(() => {
     document.documentElement.dataset.theme = p.dark ? 'dark' : 'light'
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', p.dark ? '#011627' : '#ffffff')
     document.documentElement.lang = p.lang
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(p))
-    } catch {
-      setStorageError(true)
-    }
   }, [p])
   useEffect(() => {
-    if (modal) dialog.current?.showModal()
-    else dialog.current?.close()
+    if (modal) {
+      dialog.current?.showModal()
+      if (focusGoal.current) dialog.current?.querySelector<HTMLInputElement>('#dailyCount')?.focus()
+      focusGoal.current = false
+    } else dialog.current?.close()
   }, [modal])
   useEffect(() => {
+    if (bank && restoreLanguageFocus.current) {
+      document.querySelector<HTMLButtonElement>('.tools .lang')?.focus({ preventScroll: true })
+      restoreLanguageFocus.current = false
+    }
+  }, [bank])
+  useEffect(() => {
+    if (login || data) return
     read<Catalog>('index')
       .then(setData)
       .catch(() => setError(true))
-  }, [])
+  }, [login, data])
   useEffect(() => {
+    if (login) return
     let active = true
     setBank(undefined)
     read<Bank>(p.lang)
@@ -111,15 +130,18 @@ function App() {
     return () => {
       active = false
     }
-  }, [p.lang])
+  }, [p.lang, login])
   useEffect(() => {
     function route() {
+      setModal(null)
+      setLogin(!owner && atLogin())
+      setTopicReturn(undefined)
       setListReturn(undefined)
       setTicketReturn(undefined)
       setPage(currentPage())
       setDrawer(false)
       setGroup(0)
-      setRun(draft(p.lang)?.run)
+      setRun(draft(p.lang, owner)?.run)
       setAttempt((a) => a + 1)
       window.scrollTo(0, 0)
     }
@@ -134,6 +156,7 @@ function App() {
     }
   }, [p.lang])
   function go(next: Page, id = 0) {
+    setTopicReturn(undefined)
     setListReturn(undefined)
     setTicketReturn(undefined)
     if (next !== page) history.pushState(null, '', '#/' + next)
@@ -143,14 +166,29 @@ function App() {
     window.scrollTo(0, 0)
   }
   function change(update: Partial<Profile>) {
+    if (!login && update.lang && update.lang !== p.lang) restoreLanguageFocus.current = true
     setP((old) => ({ ...old, ...update }))
     setModal(null)
   }
-  function start(value: Run) {
+  const onSavePractice = useCallback((value: Draft) => setP((old) => savePractice(old, value)), [setP])
+  function start(value: Run, resumed?: Draft) {
+    if (resumed) history.replaceState({ learner: owner, avtoDraft: { ...resumed, run: value } }, '')
     setModal(null)
     setRun(value)
     window.scrollTo(0, 0)
   }
+  if (login)
+    return (
+      <Login
+        lang={p.lang}
+        dark={p.dark}
+        onLanguage={(lang) => change({ lang })}
+        onTheme={() => change({ dark: !p.dark })}
+        enter={() => {
+          location.hash = '/home'
+        }}
+      />
+    )
   if (error)
     return (
       <main className="result">
@@ -166,15 +204,28 @@ function App() {
         {t('loading')}
       </main>
     )
-  const warning = storageError && <p role="alert">{t('storage')}</p>
+  const warning =
+    status === 'storage' ? (
+      <p role="alert">{t('storage')}</p>
+    ) : status === 'offline' ? (
+      <p role="alert">
+        {t('cloudOffline')}{' '}
+        <button className="text" onClick={learner.sync}>
+          {t('retry')}
+        </button>
+      </p>
+    ) : null
   function toggleQuestion(id: number) {
-    change({ saved: p.saved.includes(id) ? p.saved.filter((x) => x !== id) : [id, ...p.saved] })
+    change({
+      saved: p.saved.includes(id) ? p.saved.filter((x) => x !== id) : [id, ...p.saved],
+    })
   }
   if (run && run.ids.every((id) => bank.items[id]))
     return (
       <main className="focus">
         {warning}
         <Quiz
+          owner={owner}
           key={attempt}
           run={run}
           bank={bank}
@@ -186,9 +237,11 @@ function App() {
           onExit={() => {
             clearDraft()
             setListReturn(run.listOrigin)
+            setTopicReturn(run.topicOrigin)
             setTicketReturn(run.origin)
             setRun(undefined)
           }}
+          onSavePractice={onSavePractice}
           onEvaluate={(id, correct) => setP((old) => evaluatePractice(old, id, correct))}
           onFinish={(answers) => {
             clearDraft()
@@ -219,19 +272,26 @@ function App() {
           {pages.map((key) => {
             const Icon = nav[key]
             const count = key === 'mistakes' ? p.mistakeIds.length : key === 'saved' ? p.saved.length : 0
-            const label = count ? t(key) + ' · ' + quantity(count, t) : t(key)
+            const navText = t(key === 'topics' ? 'topicsNav' : key)
+            const label = count ? navText + ' · ' + quantity(count, t) : navText
             return (
               <div key={key}>
                 {key === 'tickets' && <div className="navLabel">{t('learning')}</div>}
+                {key === 'autodrome' && (
+                  <>
+                    <div className="navLabel">{t('driving')}</div>
+                    <SimulatorLink t={t} onOpen={() => setDrawer(false)} />
+                  </>
+                )}
                 {key === 'signs' && <div className="navLabel">{t('materials')}</div>}
                 <button
-                  title={label}
+                  title={key === 'topics' ? t(key) : label}
                   aria-label={label}
                   aria-current={page === key ? 'page' : undefined}
                   onClick={() => go(key)}
                 >
                   <Icon />
-                  <span>{t(key)}</span>
+                  <span className={key === 'autodrome' ? 'trackLabel' : undefined}>{navText}</span>
                   {count > 0 && (
                     <span className="navCount" data-kind={key}>
                       {count}
@@ -281,27 +341,23 @@ function App() {
             </button>
             <strong>{t(page)}</strong>
           </div>
-          <div className="row tools">
-            <button className="lang" aria-label={t('lang')} onClick={() => setModal('lang')}>
-              <Globe2 />
-              {p.lang === 'ru' ? 'RU' : p.lang === 'uz' ? 'UZ' : 'ЎЗ'}
-              <ChevronDown size={14} />
-            </button>
-            <button className="icon" aria-label={t('theme')} onClick={() => change({ dark: !p.dark })}>
-              {p.dark ? <Sun /> : <Moon />}
-            </button>
-            <button className="profile" aria-label={t('profile')} onClick={() => setModal('profile')}>
-              <span>{p.name ? p.name[0].toUpperCase() : <CircleUserRound />}</span>
-              <b>{p.name || t('guest')}</b>
-              <ChevronDown size={15} />
-            </button>
-          </div>
+          <AccountTools
+            p={p}
+            t={t}
+            learner={learner}
+            change={change}
+            edit={setModal}
+            progress={() => go('progress')}
+          />
         </header>
         <main key={page}>
           {warning}
           {page === 'home' ? (
             <Home
-              editGoal={() => setModal('profile')}
+              editGoal={() => {
+                focusGoal.current = true
+                setModal('settings')
+              }}
               p={p}
               t={t}
               data={data}
@@ -311,11 +367,17 @@ function App() {
             />
           ) : page === 'progress' ? (
             <Results
+              go={go}
+              run={start}
               p={p}
               t={t}
               ids={data.ids}
               start={() => start({ mode: 'exam', ids: sample(data.ids, 20) })}
             />
+          ) : page === 'topics' ? (
+            <Topics origin={topicReturn} t={t} profile={p} start={start} />
+          ) : page === 'autodrome' ? (
+            <Autodrome t={t} />
           ) : page === 'tickets' ? (
             <Tickets
               t={t}
@@ -342,12 +404,21 @@ function App() {
               toggle={toggleQuestion}
               origin={listReturn}
               reset={() => {
+                setTopicReturn(undefined)
                 setListReturn(undefined)
                 change({ mistakeIds: [] })
               }}
             />
           ) : (
             <Library
+              reading={p.reading ?? blankReading}
+              setReading={(fn) =>
+                setP((old) => ({
+                  ...old,
+                  reading: fn(old.reading ?? blankReading),
+                }))
+              }
+              lang={p.lang}
               key={page + group}
               t={t}
               page={page}
@@ -371,6 +442,8 @@ function App() {
       </div>
       <dialog
         ref={dialog}
+        aria-labelledby="dialogTitle"
+        className={modal === 'settings' || modal === 'profile' ? 'preferenceDialog' : undefined}
         onCancel={() => setModal(null)}
         onClick={(e) => {
           if (e.target === dialog.current) setModal(null)
@@ -378,18 +451,11 @@ function App() {
       >
         <div className="dialog">
           <div className="between">
-            <h2>{modal && t(modal)}</h2>
+            <h2 id="dialogTitle">{modal && t(modal)}</h2>
             <button className="icon" aria-label={t('close')} onClick={() => setModal(null)}>
               <X />
             </button>
           </div>
-          {modal === 'lang' &&
-            (Object.keys(languages) as Language[]).map((lang) => (
-              <button className="choice" onClick={() => change({ lang })} key={lang}>
-                {languages[lang]}
-                {lang === p.lang && <Check />}
-              </button>
-            ))}
           {modal === 'random' && (
             <>
               <p>{t('choose')}</p>
@@ -405,60 +471,22 @@ function App() {
             </>
           )}
           {(modal === 'profile' || modal === 'settings') && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                const values = new FormData(e.currentTarget)
-                change({
-                  name: String(values.get('name')).trim(),
-                  goal: Number(values.get('goal')),
-                  ...(modal === 'settings'
-                    ? { lang: values.get('lang') as Language, dark: values.has('dark') }
-                    : {}),
-                })
-              }}
-            >
-              <p>{t('local')}</p>
-              {modal === 'settings' && (
-                <>
-                  <label>
-                    {t('lang')}
-                    <select name="lang" defaultValue={p.lang}>
-                      {Object.entries(languages).map(([code, name]) => (
-                        <option key={code} value={code}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="nightSetting">
-                    <Moon />
-                    {t('nightSetting')}
-                    <input type="checkbox" name="dark" defaultChecked={p.dark} />
-                  </label>
-                </>
-              )}
-              <label>
-                {t('name')}
-                <input name="name" maxLength={28} defaultValue={p.name} placeholder={t('guest')} />
-              </label>
-              <label>
-                {t('target')}
-                <input
-                  name="goal"
-                  type="number"
-                  min={1}
-                  max={data.ids.length}
-                  required
-                  defaultValue={p.goal}
-                />
-              </label>
-              <button className="primary">{t('apply')}</button>
-            </form>
+            <Preferences
+              key={modal}
+              p={p}
+              t={t}
+              profile={modal === 'profile'}
+              email={learner.user?.email}
+              change={change}
+              max={data.ids.length}
+              cancel={() => setModal(null)}
+            />
           )}
         </div>
       </dialog>
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <Account>{(learner) => <App key={learner.user?.id ?? 'guest'} learner={learner} />}</Account>,
+)

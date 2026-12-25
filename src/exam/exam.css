@@ -77,12 +77,29 @@
   line-height: 1.32;
   letter-spacing: -0.025em;
   max-width: 70ch;
-  margin: 0 0 24px;
+  margin: 0;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .question .split {
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: clamp(18px, 2vw, 32px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 28px);
+}
+.question .split.withScene {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-rows: auto 1fr;
+}
+.withScene .answers {
+  grid-column: 1;
+}
+.withScene :is(.sceneButton, .sceneBrand) {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  position: sticky;
+  top: 0;
+}
+.answers button span {
+  overflow-wrap: anywhere;
 }
 .sceneButton {
   position: relative;
@@ -99,7 +116,7 @@
 }
 .sceneBrand .questionBrand {
   height: 100%;
-  font-size: clamp(20px, 7cqw, 48px);
+  font-size: clamp(14px, 7cqw, 48px);
   gap: 0.36em;
   font-weight: 850;
   letter-spacing: -0.04em;
@@ -269,7 +286,6 @@
 }
 @media (max-width: 850px) {
   .question .split {
-    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .split .scene {
@@ -277,7 +293,6 @@
   }
   .question #questionTitle {
     font-size: 20px;
-    margin-bottom: 16px;
   }
   .examTop {
     gap: 10px;
@@ -327,7 +342,6 @@
   .question #questionTitle {
     font-size: 18px;
     line-height: 1.35;
-    margin-bottom: 14px;
   }
   .question .answers {
     gap: 8px;
@@ -638,7 +652,6 @@
   }
   .question #questionTitle {
     font-size: 17px;
-    margin-bottom: 10px;
   }
   .split .scene {
     max-height: 23dvh;
@@ -662,5 +675,35 @@
   }
   .quiz > progress {
     margin-bottom: 5px;
+  }
+}
+
+@media (max-width: 650px) {
+  .question .split.withScene {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 12px;
+  }
+  .withScene :is(.sceneButton, .sceneBrand) {
+    grid-row: 1;
+    top: 4px;
+    border-radius: 9px;
+  }
+  .withScene .scene {
+    border-radius: inherit;
+  }
+  .withScene .answers {
+    grid-column: 1 / -1;
+  }
+  .withScene .sceneButton span {
+    width: 23px;
+    height: 23px;
+    bottom: 3px;
+    right: 3px;
+    border-radius: 6px;
+  }
+  .withScene .sceneButton svg {
+    width: 15px;
+    height: 15px;
   }
 }

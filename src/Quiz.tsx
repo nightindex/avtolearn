@@ -21,9 +21,10 @@ import {
 } from 'lucide-react'
 import { read, media, type Bank, type Language } from './catalog'
 import { translate, languages } from './i18n'
-import { ticketStatus, draft, type Run } from './model'
+import { ticketStatus, draft, type Draft, type Run } from './model'
 
 type Props = {
+  owner?: string
   run: Run
   bank: Bank
   dark: boolean
@@ -31,6 +32,7 @@ type Props = {
   lang: Language
   saved: number[]
   toggle: (id: number) => void
+  onSavePractice: (value: Draft) => void
   onExit: () => void
   onEvaluate: (id: number, correct: boolean) => void
   onFinish: (answers: Record<number, boolean>) => void
@@ -38,6 +40,7 @@ type Props = {
 }
 
 export function Quiz({
+  owner,
   run,
   bank,
   dark,
@@ -45,12 +48,13 @@ export function Quiz({
   lang,
   saved,
   toggle,
+  onSavePractice,
   onExit,
   onEvaluate,
   onFinish,
   retry,
 }: Props) {
-  const [resume] = useState(() => draft(lang))
+  const [resume] = useState(() => draft(lang, owner))
   const [contrast, setContrast] = useState(false)
   const [translated, setTranslated] = useState(resume?.translated ?? {})
   const [requested, setRequested] = useState(resume?.examLang ?? lang)
@@ -132,12 +136,11 @@ export function Quiz({
   }, [overlay])
   const finished = useRef(false)
   useEffect(() => {
-    if (stage === 'quiz')
-      history.replaceState(
-        { avtoDraft: { run, lang, answers, translated, examLang: requested, index, until } },
-        '',
-      )
-  }, [run, lang, answers, index, until, stage, translated, requested])
+    if (stage !== 'quiz') return
+    const avtoDraft = { run, lang, answers, translated, examLang: requested, index, until }
+    history.replaceState({ avtoDraft, learner: owner }, '')
+    if (run.topicMode || run.fullBank) onSavePractice(avtoDraft)
+  }, [run, lang, answers, index, until, stage, translated, requested, onSavePractice, owner])
   const exam = run.mode === 'exam'
   const lookup = (source: Bank, id: number) => source.exceptions[run.ticket + ':' + id] ?? source.items[id]
   const questions = run.ids.map((id) => lookup(current.bank, id))
@@ -146,7 +149,7 @@ export function Quiz({
   const reveal = stage === 'review' || (!exam && picked !== undefined)
   const answerLang = translated[q.id]?.lang ?? lang
   const foreign = picked !== undefined && answerLang !== current.lang
-  const title = run.ticket ? t('ticket') + ' №' + run.ticket : t(run.mode)
+  const title = run.ticket ? t('ticket') + ' №' + run.ticket : t(run.topic ?? run.mode)
   const marked = saved.includes(q.id)
   const results: Record<number, boolean> = {}
   for (const item of questions)
@@ -412,8 +415,8 @@ export function Quiz({
             {!reveal && t('replaceAnswer')}
           </div>
         )}
-        <h2 id="questionTitle">{q.title}</h2>
-        <div className="split">
+        <div className="split withScene">
+          <h2 id="questionTitle">{q.title}</h2>
           {q.image ? (
             <button
               className="sceneButton"

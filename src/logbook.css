@@ -150,30 +150,6 @@ aside .navCount[data-kind='mistakes'] {
     padding-top: 7px;
   }
 }
-.dialog select {
-  display: block;
-  width: 100%;
-  font: inherit;
-  color: var(--ink);
-  margin-top: 6px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  padding: 11px;
-}
-.dialog .nightSetting {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  cursor: pointer;
-}
-.dialog .nightSetting input {
-  margin: 0 0 0 auto;
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
-}
 header {
   height: 74px;
 }
@@ -299,8 +275,7 @@ main {
 }
 .goal:hover,
 .mode:hover,
-.signShelf .group:hover,
-button.stats:hover {
+.signShelf .group:hover {
   background: var(--wash);
 }
 .practice {

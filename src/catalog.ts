@@ -19,13 +19,30 @@ export type Sign = {
   audio?: string
   video?: string
 }
-export type Lesson = { id: number; title: string; blocks: string[] }
+export type Lesson = {
+  id: number
+  title: Record<Language, string>
+  language: Language
+  secondLanguage?: Language
+  group: 'rules' | 'signs' | 'driver' | 'aid' | 'moto' | 'law'
+  blocks: string[]
+}
+export type Fine = {
+  detail?: Record<Language, string>
+  id: number
+  title: Record<Language, string>
+  article: string
+  part: string
+  anchor: string
+  rate: string
+  group: 'car' | 'road' | 'docs' | 'speed' | 'other'
+}
 export type Catalog = {
   ids: number[]
   tickets: Ticket[]
   signs: { id: number; title: string; image: string }[]
   roadSigns: Sign[]
-  penalties: { id: number; title: string; description: string; article: string; amount: string }[]
+  penalties: Fine[]
 }
 export type Bank = { items: Record<number, Question>; exceptions: Record<string, Question> }
 export const media = (file: string) => file.replace(/^\/?assets\//, '/assets/')

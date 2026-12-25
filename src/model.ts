@@ -1,8 +1,14 @@
 import type { Language } from './catalog'
-export type Mode = 'tickets' | 'random' | 'exam' | 'mistakes' | 'saved' | 'bank'
-export type Page = 'home' | 'lessons' | 'signs' | 'penalties' | 'progress' | Exclude<Mode, 'exam' | 'random'>
+export type Mode = 'topics' | 'tickets' | 'random' | 'exam' | 'mistakes' | 'saved' | 'bank'
+export type Page = 'home' | 'lessons' | 'signs' | 'penalties' | 'progress' | 'autodrome' | Exclude<Mode, 'exam' | 'random'>
 export type TicketFilter = 'all' | 'fresh' | 'passed' | 'failed' | 'saved'
-export type TicketOrigin = { filter: TicketFilter; source: number | 'next' | 'random'; top: number }
+export type TicketOrigin = {
+  filter: TicketFilter
+  query?: string
+  source: number | 'next' | 'random'
+  top: number
+  scroll?: number
+}
 export type ListFilter = 'all' | 'fresh' | 'right' | 'wrong'
 export type ListOrigin = {
   filter: ListFilter
@@ -12,7 +18,22 @@ export type ListOrigin = {
   position: number
   scroll: number
 }
+export type TopicFilter = 'all' | 'new' | 'active' | 'finished' | 'errors'
+export type TopicOrigin = {
+  filter?: TopicFilter
+  selected: string
+  section: 'topic_rules' | 'topic_aid' | 'topic_safe'
+  query: string
+  shuffle: boolean
+  expanded?: string
+  scroll: number
+}
+export type TopicMode = 'next' | 'all' | 'random' | 'wrong' | 'unanswered'
 export type Run = {
+  fullBank?: boolean
+  topicMode?: TopicMode
+  topicOrigin?: TopicOrigin
+  topic?: Extract<import('./i18n').Key, `topic_${string}`>
   listOrigin?: ListOrigin
   mode: Mode
   ids: number[]
@@ -30,18 +51,31 @@ export type Draft = {
 }
 // A draft belongs to the current browser history entry. Never reuse an answer
 // across languages, because the source uses different IDs for each translation.
-export function draft(lang: Language): Draft | undefined {
+export function draft(lang: Language, owner?: string): Draft | undefined {
+  if (history.state?.learner !== owner) return
   const value = history.state?.avtoDraft as Draft | undefined
   if (value?.lang === lang && value.run.ids[value.index] !== undefined) return value
 }
 export function clearDraft() {
   if (history.state?.avtoDraft) history.replaceState(null, '')
 }
-export type Attempt = { mode: Mode; ticket?: number; score: number; total: number; at: number }
+export type Attempt = {
+  topic?: Run['topic']
+  mode: Mode
+  ticket?: number
+  score: number
+  total: number
+  at: number
+}
 export const passPercent = 90
 export const ticketStatus = (score: number, total: number) =>
   score * 100 >= total * passPercent ? 'passed' : 'failed'
+export type Reading = { last?: number; done: number[]; positions: Record<number, number> }
 export type Profile = {
+  reading?: Reading
+  imports?: string[]
+  bankDrafts?: Partial<Record<Language, Draft>>
+  topicDrafts?: Draft[]
   savedTickets?: number[]
   ticketResults?: Record<number, Attempt>
   lang: Language
@@ -74,11 +108,20 @@ export function initial(): Profile {
       profile.mistakeIds ??= Object.keys(profile.latest)
         .map(Number)
         .filter((id) => profile.latest[id] === false)
+      if (!profile.reading) {
+        try {
+          const old = JSON.parse(localStorage.getItem('avtolearn.reading.v1') ?? 'null')
+          if (Array.isArray(old?.done) && old.positions) profile.reading = old
+        } catch {}
+      }
       return profile
     }
   } catch {
     /* Private browsing may disable storage. */
   }
+  return emptyProfile()
+}
+export function emptyProfile(): Profile {
   return {
     lang: 'ru',
     dark: false,
@@ -92,10 +135,27 @@ export function initial(): Profile {
     goal: 20,
   }
 }
+// Separate sessions by language because answer IDs differ across translations.
+function otherSessions(p: Profile, run: Run) {
+  return (
+    p.topicDrafts?.filter(
+      (d) => d.lang !== p.lang || d.run.topic !== run.topic || d.run.topicMode !== run.topicMode,
+    ) ?? []
+  )
+}
+export function savePractice(p: Profile, value: Draft): Profile {
+  if (value.lang !== p.lang) return p
+  if (value.run.fullBank) {
+    return { ...p, bankDrafts: { ...p.bankDrafts, [value.lang]: value } }
+  }
+  if (!value.run.topicMode || (!value.index && !Object.keys(value.answers).length)) return p
+  return { ...p, topicDrafts: [value, ...otherSessions(p, value.run)] }
+}
 export function record(p: Profile, run: Run, answers: Record<number, boolean>): Profile {
   const entries = Object.keys(answers).map(Number)
   const attempt = {
     mode: run.mode,
+    topic: run.topic,
     ticket: run.ticket,
     score: Object.values(answers).filter(Boolean).length,
     total: run.ids.length,
@@ -106,7 +166,11 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>): 
   return {
     ...p,
     mistakeIds: [...new Set([...p.mistakeIds, ...entries.filter((id) => answers[id] === false)])],
-    latest: { ...p.latest, ...answers },
+    // Practice answers are saved on selection. A resumed quiz can contain older
+    // answers that the learner has since corrected in another practice mode.
+    bankDrafts: run.fullBank ? { ...p.bankDrafts, [p.lang]: undefined } : p.bankDrafts,
+    latest: run.topicMode || run.fullBank ? p.latest : { ...p.latest, ...answers },
+    topicDrafts: run.topicMode ? otherSessions(p, run) : p.topicDrafts,
     completed: p.completed + 1,
     ticketResults: run.ticket ? { ...p.ticketResults, [run.ticket]: attempt } : p.ticketResults,
     attempts: [attempt, ...p.attempts].slice(0, 100),

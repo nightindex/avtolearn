@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react'
-import { RotateCcw, Trash2 } from 'lucide-react'
+import { Ellipsis, RotateCcw, Trash2 } from 'lucide-react'
+import { Dropdown } from './Dropdown'
 import { quantity, type Text } from './i18n'
 
 type Props = {
@@ -15,12 +16,28 @@ export function ResetProgress({ t, scope, count, confirm }: Props) {
   const tickets = scope === 'tickets'
   const Icon = tickets ? RotateCcw : Trash2
   const action = t(tickets ? 'resetTickets' : 'clearMistakes')
+  const trigger = (close?: () => void) => (
+    <button
+      className="resetProgress"
+      aria-haspopup="dialog"
+      onClick={() => {
+        close?.()
+        dialog.current?.showModal()
+      }}
+    >
+      <Icon size={16} aria-hidden="true" />
+      {action}
+    </button>
+  )
   return (
     <>
-      <button className="resetProgress" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-        <Icon size={16} aria-hidden="true" />
-        {action}
-      </button>
+      {tickets ? (
+        <Dropdown kind="ticketMore" label={t('ticketActions')} trigger={<Ellipsis />}>
+          {trigger}
+        </Dropdown>
+      ) : (
+        trigger()
+      )}
       <dialog
         ref={dialog}
         aria-labelledby={title}

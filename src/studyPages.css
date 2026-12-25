@@ -310,3 +310,454 @@ body:has(.lessonReader[open]) {
     max-width: 100%;
   }
 }
+
+.referenceBook,
+.resultsBook {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.refIntro,
+.progressHero,
+.refControls,
+.refCaption,
+.lastLesson,
+.focusReview button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.refIntro,
+.progressHero {
+  padding: 28px clamp(20px, 3cqw, 40px);
+  background: var(--sky);
+  color: var(--brand);
+  border-radius: 16px;
+}
+.refIntro h1,
+.progressHero h1 {
+  font-size: clamp(25px, 3.5cqw, 36px);
+  text-wrap: balance;
+}
+.refIntro p,
+.progressHero p {
+  margin: 8px 0 0;
+  color: var(--hero-detail);
+  max-width: 58ch;
+  line-height: 1.5;
+}
+.referenceBook a {
+  color: var(--accent);
+  font-weight: 750;
+  text-underline-offset: 3px;
+}
+.referenceBook a svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+  margin-left: 4px;
+  color: currentColor;
+}
+.refRate,
+.refStatus {
+  display: grid;
+  gap: 6px;
+  flex: none;
+  min-width: 210px;
+  font-size: 14px;
+}
+.refStatus progress {
+  height: 7px;
+  margin: 1px 0 5px;
+  width: 100%;
+  background: var(--paper);
+}
+.refRate strong,
+.refStatus strong {
+  color: var(--brand);
+  font-size: 17px;
+}
+.referenceBook .refRate {
+  text-decoration: none;
+  border-left: 1px solid color-mix(in srgb, var(--brand) 20%, transparent);
+  padding-left: 30px;
+}
+.refRate span {
+  text-decoration: underline;
+}
+.refControls {
+  margin: 22px 0;
+  gap: 12px;
+}
+.refControls .search {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  height: 48px;
+}
+.refControls input {
+  min-width: 0;
+  font-size: 16px;
+}
+.refControls input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.refControls select {
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  font-weight: 700;
+  padding: 0 16px;
+}
+.refCaption {
+  margin: 22px 0 12px;
+}
+.refCaption h2,
+.focusReview h2 {
+  margin: 0;
+}
+.refCaption small {
+  display: inline;
+  font-weight: 600;
+  font-size: 16px;
+  margin-left: 4px;
+}
+.refCaption button {
+  font-size: 14px;
+  min-height: 40px;
+}
+.lastLesson {
+  margin-top: 14px;
+  color: var(--accent);
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 22px;
+}
+.lastLesson span {
+  flex: 1;
+}
+.lastLesson:hover,
+.focusReview button:hover {
+  color: var(--accent-hover);
+}
+.topicLine strong small,
+.lastLesson small {
+  display: block;
+  margin: 2px 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+.topicLine span:has(svg) {
+  background: var(--success-bg);
+}
+.topicLine span svg {
+  color: var(--success);
+}
+.topicLine,
+.fineLine summary {
+  padding: 16px 0;
+  line-height: 1.45;
+}
+.fineLine b {
+  color: var(--accent);
+  font-weight: 800;
+}
+.fineDetail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  padding: 16px 20px;
+  margin: 0 0 16px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 14px;
+}
+.fineDetail p {
+  line-height: 1.55;
+  width: 100%;
+  order: 2;
+  margin: 0;
+  color: var(--ink);
+}
+.fineDetail a {
+  margin-left: auto;
+}
+.refNotice {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.lessonReader article {
+  scrollbar-color: var(--muted) var(--bg);
+}
+.lessonReader article > div {
+  max-width: 68ch;
+  margin-inline: auto;
+}
+.lessonReader article table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  font-size: 15px;
+}
+.lessonReader article th,
+.lessonReader article td {
+  min-width: 7em;
+}
+.lessonReader .readerBar {
+  gap: 8px;
+}
+.readToggle {
+  font-size: 14px;
+  color: var(--accent);
+  text-align: center;
+}
+.readToggle[aria-pressed='true'] {
+  color: var(--success);
+}
+.progressHero {
+  border-radius: 16px 16px 0 0;
+}
+.progressHero button {
+  flex: none;
+}
+.resultsBook .report {
+  border: 0;
+  border-radius: 0 0 16px 16px;
+  padding: clamp(20px, 3cqw, 40px);
+  padding-top: 24px;
+  margin-bottom: 28px;
+}
+.reportRail {
+  height: 14px;
+  border-radius: 5px;
+}
+.focusReview {
+  margin: 0 0 28px;
+}
+.focusReview h2 {
+  margin-bottom: 14px;
+}
+.focusReview button {
+  display: grid;
+  grid-template-columns: 1fr auto 20px;
+  width: 100%;
+  padding: 18px 0;
+  gap: 14px;
+}
+.focusReview button span {
+  color: var(--red);
+  font-size: 14px;
+}
+.focusReview button:hover strong {
+  color: var(--accent);
+}
+.resultsBook .bookHead {
+  margin-bottom: 14px;
+}
+.resultsBook .bookEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 32px 8px;
+}
+.resultsBook .bookEmpty p {
+  margin: 0;
+}
+.resultLine time {
+  font-size: 13px;
+  margin-top: 4px;
+}
+@container (max-width:720px) {
+  .refIntro,
+  .progressHero {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+  }
+  .refIntro p,
+  .progressHero p {
+    font-size: 14px;
+  }
+  .refStatus {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    min-width: 0;
+  }
+  .refStatus progress {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .refStatus strong,
+  .refRate strong {
+    font-size: 15px;
+  }
+  .referenceBook .refRate {
+    min-width: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 12px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .fineDetail a {
+    margin-left: 0;
+  }
+  .fineDetail {
+    padding: 12px;
+  }
+  .focusReview button {
+    grid-template-columns: 1fr 20px;
+    gap: 4px;
+  }
+  .focusReview button svg {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .reportValues > div + div {
+    padding-left: 10px;
+  }
+  .reportValues span {
+    font-size: 14px;
+  }
+}
+@container (max-width:540px) {
+  .refControls {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 16px 0;
+    gap: 8px;
+  }
+  .refControls .search {
+    flex: auto;
+  }
+  .refControls select {
+    height: 44px;
+  }
+  .refCaption {
+    margin: 16px 0 10px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .refCaption h2 {
+    font-size: 18px;
+  }
+  .refStatus {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .refStatus progress {
+    order: 2;
+  }
+  .resultsBook .bookEmpty {
+    flex-direction: column;
+  }
+  .resultLine {
+    gap: 8px;
+    grid-template-columns: 1fr auto auto;
+  }
+  .resultLine progress {
+    display: none;
+  }
+  .reportKey {
+    font-size: 13px;
+    gap: 8px 12px;
+  }
+  .reportKey b {
+    margin: 0;
+  }
+  .fineLine b {
+    white-space: normal;
+  }
+}
+@media (max-width: 600px) {
+  .lessonReader[open] {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  .lessonReader .readerBar:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .readToggle {
+    grid-row: 1;
+    grid-column: 1/-1;
+    background: var(--wash);
+    border-radius: 10px;
+  }
+  .lessonReader article {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+}
+
+.lessonSign {
+  float: right;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  margin-left: 10px;
+}
+.lessonSigns {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-evenly;
+  gap: 8px;
+  margin: 22px 0;
+}
+.lessonSigns figure {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.lessonSigns img {
+  display: block;
+  object-fit: contain;
+  width: clamp(44px, 14vw, 80px);
+  height: clamp(44px, 14vw, 80px);
+  margin-bottom: 5px;
+}
+.refCaption small {
+  font-size: 15px;
+  font-weight: 650;
+}
+.fineLine summary small {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.refNotice a {
+  white-space: normal;
+}
+@media (max-width: 400px) {
+  .readerBar .text {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .readerBar {
+    padding-inline: 10px;
+  }
+  .refCaption .text {
+    font-size: 13px;
+  }
+}

@@ -328,3 +328,24 @@
     position: static;
   }
 }
+
+.studyActions .bankStart {
+  padding: 11px 18px;
+  gap: 18px;
+  line-height: 1.35;
+}
+.bankStart small {
+  display: block;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.bankQuick {
+  min-height: 44px;
+}
+.bankQuick:disabled {
+  color: var(--muted);
+  cursor: default;
+}

@@ -9,9 +9,29 @@ function read(name) {
   })
 }
 
-const { ids, tickets } = read('index')
+const { ids, tickets, penalties } = read('index')
+const sections = Object.values(JSON.parse(readFileSync('src/topics.json', 'utf8')))
+assert.deepEqual(sections.map(section => Object.keys(section).length), [2, 25, 9])
+const topics = sections.flatMap(section => Object.values(section))
+assert.ok(topics.every(group => group.length > 0))
+assert.deepEqual(topics.flat().sort(), [...ids].sort(), 'Each question must belong to exactly one topic')
 assert.equal(new Set(ids).size, ids.length)
-assert.ok(read('lessons').length)
+const lessons = read('lessons')
+assert.ok(lessons.length && penalties.length)
+assert.equal(new Set(lessons.map(l => l.blocks.join('').trim())).size, lessons.length)
+for (const collection of [lessons, penalties]) {
+  assert.equal(new Set(collection.map(row => row.id)).size, collection.length)
+  for (const row of collection) {
+    for (const lang of ['ru', 'uz', 'uz-cyrl']) {
+      assert.ok(row.title[lang]?.trim() && !/^(test|v)$/i.test(row.title[lang]), 'Invalid title '+row.id)
+      if (row.detail) assert.ok(row.detail[lang]?.trim())
+    }
+  }
+}
+for (const fine of penalties) {
+  assert.match(fine.rate, /^(⅓|\d+(\.\d+)?(-\d+)?)$/)
+  assert.match(fine.anchor, /^\d+$/)
+}
 for (const ticket of tickets) {
   assert.equal(new Set(ticket.ids).size, ticket.ids.length)
   assert.ok(ticket.ids.every(id => ids.includes(id)))

@@ -1,13 +1,25 @@
 import { RoadSigns } from './RoadSigns'
 import { useState, useEffect, useRef } from 'react'
 import DOMPurify from 'dompurify'
-import { ChevronRight, ChevronDown, ChevronLeft, X, Search } from 'lucide-react'
-import { media, read, type Catalog, type Lesson } from './catalog'
-import { type Text, type Key } from './i18n'
-import { type Page } from './model'
+import {
+  CircleCheck,
+  ExternalLink,
+  BookOpen,
+  ChevronRight,
+  ChevronDown,
+  ChevronLeft,
+  X,
+  Search,
+} from 'lucide-react'
+import { media, read, type Catalog, type Lesson, type Language, type Fine } from './catalog'
+import { languages, type Text, type Key } from './i18n'
+import { type Page, type Reading } from './model'
 
 type Props = {
+  reading: Reading
+  setReading: (fn: (prev: Reading) => Reading) => void
   t: Text
+  lang: Language
   data: Catalog
   page: Page
   group: number
@@ -44,47 +56,198 @@ const normalize = (s: string) =>
     .replace(/['‘’ʻʼ`]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-export function Library({ t, data, page, group, setGroup }: Props) {
+const groupNames = {
+  rules: 'refRules',
+  signs: 'refSigns',
+  driver: 'refDriver',
+  aid: 'refAid',
+  moto: 'refMoto',
+  law: 'refLaw',
+  speed: 'refSpeed',
+  road: 'refRoad',
+  car: 'refCar',
+  docs: 'refDocs',
+  other: 'refOther',
+} as const
+const signLesson: Record<number, number> = { 196: 1, 855: 2, 856: 3, 857: 4, 858: 5, 859: 6, 860: 7 }
+const ratesURL = 'https://gov.uz/oz/imv/news/view/190290'
+const rulesURL = 'https://lex.uz/uz/docs/-5953883'
+// PF–115, effective 1 September 2026. Update refDate and ratesURL with the rate.
+const baseRate = 440000
+const money = new Intl.NumberFormat('ru', { maximumFractionDigits: 0 })
+const baseLabel = money.format(baseRate)
+function fineText(p: Fine, lang: Language, t: Text) {
+  const { article: a, part: b } = p
+  const article =
+    lang === 'ru'
+      ? 'Ст. ' + a + (b ? ', ч. ' + b : '')
+      : a + (lang === 'uz' ? '-modda' : '-модда') + (b ? ', ' + b + (lang === 'uz' ? '-qism' : '-қисм') : '')
+  const amount =
+    (p.rate === '⅓'
+      ? '≈ ' + money.format(baseRate / 3)
+      : p.rate
+          .split('-')
+          .map((x) => money.format(baseRate * Number(x)))
+          .join(' – ')) +
+    ' ' +
+    t('refMoney')
+  const note: Key | undefined = [1, 2, 14, 15, 24, 41, 46, 47].includes(p.id)
+    ? 'refWarn'
+    : p.group === 'speed'
+      ? 'refSpeedNote'
+      : [34, 42].includes(p.id)
+        ? 'refLicense'
+        : [36, 37].includes(p.id)
+          ? 'refAlt'
+          : p.id === 12
+            ? 'refConfiscate'
+            : undefined
+  return { article, amount, note }
+}
+function lessonLanguages(lesson: Lesson) {
+  return [languages[lesson.language], lesson.secondLanguage && languages[lesson.secondLanguage]]
+    .filter(Boolean)
+    .join(' / ')
+}
+export function Library({ reading, setReading, t, data, page, group, setGroup, lang }: Props) {
   const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('')
   const [lessons, setLessons] = useState<Lesson[]>()
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const [index, setIndex] = useState<number | null>(null)
+
   const reader = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
-  const reading = index !== null
-  useEffect(() => {
-    if (reading) reader.current?.showModal()
-  }, [reading])
   const theory = page === 'lessons'
   useEffect(() => {
-    if (theory)
-      read<Lesson[]>('lessons')
-        .then(setLessons)
-        .catch(() => setFailed(true))
+    if (!theory) return
+    let active = true
+    read<Lesson[]>('lessons')
+      .then((list) => {
+        if (active) setLessons(list)
+      })
+      .catch(() => {
+        if (active) setFailed(true)
+      })
+    return () => {
+      active = false
+    }
   }, [theory, retry])
-  if (page === 'signs') return <RoadSigns t={t} data={data} group={group} setGroup={setGroup} />
   const term = normalize(query)
   const topics = lessons
     ?.map((lesson, i) => ({ lesson, num: i + 1 }))
-    .filter(({ lesson, num }) => normalize(lesson.title).includes(term) || String(num) === term)
+    .filter(
+      ({ lesson, num }) =>
+        (!category || lesson.group === category) &&
+        (String(num) === term || normalize(Object.values(lesson.title).join(' ')).includes(term)),
+    )
+  const current = index === null ? undefined : topics?.[index]
+  useEffect(() => {
+    if (!current) return
+    const dlg = reader.current!
+    if (!dlg.open) dlg.showModal()
+    const el = dlg.querySelector('article')!
+    const id = current.lesson.id
+    el.scrollTop = reading.positions[id] ?? 0
+    setReading((prev) => ({ ...prev, last: id }))
+    let position = el.scrollTop
+    let timer: number | undefined
+    const persist = () =>
+      setReading((prev) => ({ ...prev, positions: { ...prev.positions, [id]: position } }))
+    const remember = () => {
+      position = el.scrollTop
+      window.clearTimeout(timer)
+      timer = window.setTimeout(persist, 180)
+    }
+    el.addEventListener('scroll', remember)
+    return () => {
+      el.removeEventListener('scroll', remember)
+      window.clearTimeout(timer)
+      persist()
+    }
+  }, [current?.lesson.id])
+  if (page === 'signs') return <RoadSigns t={t} data={data} group={group} setGroup={setGroup} />
   const fines = theory
     ? []
-    : data.penalties.filter((p) =>
-        normalize([p.title, p.article, p.description, p.amount].join(' ')).includes(term),
-      )
+    : data.penalties
+        .map((p) => ({ ...p, ...fineText(p, lang, t) }))
+        .filter((p) => {
+          if (category && category !== p.group) return false
+          const text = normalize(
+            [
+              ...Object.values(p.title),
+              ...Object.values(p.detail ?? {}),
+              p.article,
+              p.amount,
+              p.rate,
+              p.note ? t(p.note) : '',
+            ].join(' '),
+          )
+          const compact = (s: string) =>
+            s
+              .replace(/[¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => '-' + c.normalize('NFKC'))
+              .replace(/(\d)[.⁻–](\d)/g, '$1-$2')
+              .replace(/\s/g, '')
+          return text.includes(term) || compact(text).includes(compact(term))
+        })
   const total = theory ? topics?.length : fines.length
   const label = t(theory ? 'findTopic' : 'findFine')
-  const current = index === null ? undefined : topics?.[index]
+  const categories = theory
+    ? (['rules', 'signs', 'driver', 'aid', 'moto', 'law'] as const)
+    : (['road', 'speed', 'car', 'docs', 'other'] as const)
+  const last = lessons?.find((x) => x.id === reading.last)
+  const done = current && reading.done.includes(current.lesson.id)
+  function clear() {
+    setQuery('')
+    setCategory('')
+    search.current?.focus()
+  }
   return (
     <section className="referenceBook">
-      <div className="bookHead">
+      <div className="refIntro">
         <div>
-          <h2>
-            {t(theory ? 'topicIndex' : 'fineIndex')} <small aria-live="polite">{total}</small>
-          </h2>
-          <span className="muted">{t(theory ? 'lessonSource' : 'source')}</span>
+          <h1>{t(theory ? 'refLessons' : 'refFine')}</h1>
+          {theory ? <p>{t('refHelp')}</p> : <p>{t('refCaveat')}</p>}
         </div>
+        {theory ? (
+          <div className="refStatus">
+            <strong>
+              {t('readDone')} {reading.done.length} / {lessons?.length ?? '…'}
+            </strong>
+            <progress value={reading.done.length} max={lessons?.length || 1} aria-label={t('readDone')} />
+            <a href={rulesURL} target="_blank" rel="noreferrer">
+              {t('refCode')} <ExternalLink />
+            </a>
+          </div>
+        ) : (
+          <a className="refRate" href={ratesURL} target="_blank" rel="noreferrer">
+            <strong>
+              1 {t('refRate')} = {baseLabel} {t('refMoney')}
+            </strong>
+            <span>
+              {t('refDate')} <ExternalLink />
+            </span>
+          </a>
+        )}
+      </div>
+      {theory && last && lessons && (
+        <button
+          className="lastLesson"
+          onClick={() => {
+            clear()
+            setIndex(lessons.indexOf(last))
+          }}
+        >
+          <BookOpen />
+          <span>
+            <small>{t('readAgain')}</small>
+            {last.title[lang]}
+          </span>
+          <ChevronRight />
+        </button>
+      )}
+      <div className="refControls">
         <label className="search">
           <Search />
           <input
@@ -93,12 +256,30 @@ export function Library({ t, data, page, group, setGroup }: Props) {
             value={query}
             placeholder={label}
             aria-label={label}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setIndex(null)
-            }}
+            onChange={(e) => setQuery(e.target.value)}
           />
         </label>
+        <select value={category} aria-label={t('refSelect')} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">{t('allTickets')}</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {t(groupNames[c])}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="refCaption">
+        <h2>
+          {category
+            ? t(groupNames[category as keyof typeof groupNames])
+            : t(theory ? 'topicIndex' : 'fineIndex')}{' '}
+          <small aria-live="polite">{total}</small>
+        </h2>
+        {(term || category) && (
+          <button className="text" onClick={clear}>
+            {t('clearSearch')}
+          </button>
+        )}
       </div>
       <div className="panel bookRows">
         {total === undefined && (
@@ -122,44 +303,58 @@ export function Library({ t, data, page, group, setGroup }: Props) {
           </div>
         )}
         {total === 0 && (
-          <div className="bookEmpty" role="status">
-            <Search />
-            <p>{t('empty')}</p>
-            <button
-              className="text"
-              onClick={() => {
-                setQuery('')
-                search.current?.focus()
-              }}
-            >
+          <div className="bookEmpty">
+            <p role="status">{t('empty')}</p>
+            <button className="text" onClick={clear}>
               {t('clearSearch')}
             </button>
           </div>
         )}
-        {topics?.map(({ lesson, num }, i) => (
-          <button
-            className="topicLine"
-            key={lesson.id}
-            onClick={() => {
-              setIndex(i)
-            }}
-          >
-            <span>{num}</span>
-            <strong lang="uz">{lesson.title}</strong>
-            <ChevronRight />
-          </button>
-        ))}
+        {theory &&
+          topics?.map(({ lesson, num }, i) => (
+            <button className="topicLine" key={lesson.id} onClick={() => setIndex(i)}>
+              <span>
+                {reading.done.includes(lesson.id) ? <CircleCheck aria-label={t('readDone')} /> : num}
+              </span>
+              <strong>
+                {signLesson[lesson.id] && (
+                  <img
+                    className="lessonSign"
+                    alt=""
+                    src={'/assets/road-signs/types/type-' + signLesson[lesson.id] + '.png'}
+                  />
+                )}
+                {lesson.title[lang]}
+                <small>
+                  {t(groupNames[lesson.group])} · {lessonLanguages(lesson)}
+                </small>
+              </strong>
+              <ChevronRight />
+            </button>
+          ))}
         {fines.map((p) => (
-          <details key={p.id} className="fineLine" lang="uz">
+          <details key={p.id} className="fineLine">
             <summary>
               <span>
-                {p.title}
-                <small>{p.article}</small>
+                {p.title[lang]}
+                <small>
+                  {p.article} · {p.rate.replace('-', '–').replace('.', ',')} {t('refRate')}
+                </small>
               </span>
               <b>{p.amount}</b>
               <ChevronDown />
             </summary>
-            <p>{p.description}</p>
+            <div className="fineDetail">
+              <strong>
+                {p.rate.replace('-', '–').replace('.', ',')} × {baseLabel} {p.rate === '⅓' ? '≈' : '='}{' '}
+                {p.amount.replace('≈ ', '')}
+              </strong>
+              {p.detail && <p>{p.detail[lang]}</p>}
+              {p.note && <p>{t(p.note)}</p>}
+              <a href={'https://lex.uz/ru/docs/97661#' + p.anchor} target="_blank" rel="noreferrer">
+                {t('refArticle')} <ExternalLink />
+              </a>
+            </div>
           </details>
         ))}
       </div>
@@ -179,8 +374,34 @@ export function Library({ t, data, page, group, setGroup }: Props) {
                 <X />
               </button>
             </div>
-            <article lang="uz" key={current.lesson.id} tabIndex={0}>
-              <h2 id="lessonName">{current.lesson.title}</h2>
+            <article lang={current.lesson.language} key={current.lesson.id} tabIndex={0}>
+              <h2 id="lessonName" lang={lang}>
+                {current.lesson.title[lang]}
+              </h2>
+              <div className="refNotice" lang={lang}>
+                {lessonLanguages(current.lesson)} · {t('refArchive')}{' '}
+                <a href={rulesURL} target="_blank" rel="noreferrer">
+                  {t('refCode')}
+                </a>
+              </div>
+              {signLesson[current.lesson.id] && (
+                <div className="lessonSigns">
+                  {data.roadSigns
+                    .filter(
+                      (sign) =>
+                        sign.typeId === signLesson[current.lesson.id] &&
+                        sign.code.includes('.') &&
+                        sign.image,
+                    )
+                    .slice(0, 4)
+                    .map((sign) => (
+                      <figure key={sign.id}>
+                        <img src={media(sign.image)} alt={sign.title} />
+                        <figcaption>{sign.code}</figcaption>
+                      </figure>
+                    ))}
+                </div>
+              )}
               <Topic lesson={current.lesson} />
             </article>
             <div className="readerBar">
@@ -188,9 +409,20 @@ export function Library({ t, data, page, group, setGroup }: Props) {
                 <ChevronLeft />
                 {t('back')}
               </button>
-              <span>
-                {index + 1} / {topics.length}
-              </span>
+              <button
+                className="readToggle"
+                aria-pressed={!!done}
+                onClick={() => {
+                  const id = current.lesson.id
+                  setReading((prev) => ({
+                    ...prev,
+                    done: done ? prev.done.filter((x) => x !== id) : [...prev.done, id],
+                  }))
+                }}
+              >
+                <CircleCheck />
+                {t(done ? 'readDone' : 'markRead')}
+              </button>
               <button
                 className="text"
                 disabled={index === topics.length - 1}

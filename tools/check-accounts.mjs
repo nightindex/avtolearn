@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
+import { mergeProfiles, importGuest } from '../src/merge.ts'
+import { emptyProfile } from '../src/model.ts'
+
+const base = emptyProfile()
+const a = {
+  ...base,
+  latest: { 1: true },
+  saved: [1],
+  completed: 1,
+  attempts: [{ mode: 'bank', at: 1, score: 1, total: 1 }],
+}
+const b = {
+  ...base,
+  latest: { 2: false },
+  saved: [2],
+  completed: 1,
+  attempts: [{ mode: 'tickets', at: 2, score: 0, total: 1 }],
+}
+const merged = mergeProfiles(base, a, b)
+assert.deepEqual(merged.latest, { 1: true, 2: false })
+assert.deepEqual(merged.saved, [1, 2])
+assert.equal(merged.completed, 2)
+assert.equal(mergeProfiles(base, a, merged).completed, 2)
+assert.deepEqual(mergeProfiles(a, { ...a, saved: [] }, merged).saved, [2])
+const guest = importGuest(base, a, b, 'guest')
+assert.equal(importGuest(base, a, guest, 'guest').completed, 2)
+assert.deepEqual(guest.latest, merged.latest)
+assert.equal(importGuest(base, { ...a, latest: { 2: true } }, b, 'guest').latest[2], false)
+
+const pg = new PGlite()
+const alice = '12345678-0000-4000-9000-000000000001'
+const bob = '12345678-0000-4000-9000-000000000002'
+try {
+  await pg.exec(`
+ create role authenticated; create role anon;
+ create schema auth;
+ create table auth.users (id uuid primary key);
+ insert into auth.users values ('${alice}'), ('${bob}');
+ create function auth.uid() returns uuid language sql stable as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
+ grant usage on schema auth to authenticated;
+ `)
+  await pg.exec(readFileSync('supabase/migrations/202612250001_learner_profiles.sql', 'utf8'))
+  const insert = (id) =>
+    pg.query('insert into public.learner_profiles (user_id,profile) values ($1,$2)', [
+      id,
+      JSON.stringify(base),
+    ])
+  const update = (id, rev) =>
+    pg.query(
+      'update public.learner_profiles set profile=$1 where user_id=$2 and revision=$3 returning revision',
+      [JSON.stringify(a), id, rev],
+    )
+  await pg.exec('set role anon')
+  await assert.rejects(pg.query('select * from public.learner_profiles'), { code: '42501' })
+  await assert.rejects(insert(alice), { code: '42501' })
+  await pg.exec(`set role authenticated; set request.jwt.claim.sub='${alice}'`)
+  await insert(alice)
+  await assert.rejects(insert(bob), { code: '42501' })
+  assert.equal((await update(alice, 1)).rows[0].revision, 2)
+  assert.equal((await update(alice, 1)).rows.length, 0)
+  await assert.rejects(pg.query('update public.learner_profiles set revision=1'), { code: '42501' })
+  await pg.exec(`set request.jwt.claim.sub='${bob}'`)
+  assert.equal((await pg.query('select * from public.learner_profiles')).rows.length, 0)
+  assert.equal((await update(alice, 2)).rows.length, 0)
+  await insert(bob)
+  assert.deepEqual((await pg.query('select user_id from public.learner_profiles')).rows, [{ user_id: bob }])
+  await pg.exec(`reset role;delete from auth.users where id='${alice}'`)
+  assert.equal((await pg.query('select * from public.learner_profiles')).rows.length, 1)
+  console.log('Passed profile merge, guest import, migration, RLS, revision and cascade checks')
+} finally {
+  await pg.close()
+}

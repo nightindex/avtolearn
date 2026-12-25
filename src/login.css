@@ -1,0 +1,424 @@
+﻿main.loginPage {
+  --art: url('/samarkand-day.webp');
+  --horizon: #99ccfc;
+  --skyStart: #edf6ff;
+  --space: clamp(30px, 4vw, 86px);
+  display: grid;
+  position: relative;
+  grid-template-columns: 50% minmax(0, 1fr);
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--paper);
+  color: var(--ink);
+}
+[data-theme='dark'] main.loginPage {
+  --art: url('/samarkand-night.webp');
+  --skyStart: #041729;
+  --horizon: #023465;
+}
+.loginStory {
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  position: relative;
+  background: linear-gradient(160deg, var(--skyStart), var(--horizon));
+  padding: 22px var(--space) 0;
+  overflow: hidden;
+  color: var(--brand);
+  min-height: 680px;
+}
+.loginStory::after {
+  content: '';
+  flex: 1 1 0;
+  min-height: 190px;
+  max-height: 32vw;
+  margin: auto calc(-1 * var(--space)) 0;
+  background: var(--art) right bottom / cover no-repeat;
+  mask-image: linear-gradient(to bottom, transparent, black 19%);
+  z-index: -1;
+}
+.loginPage .brand {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 0;
+}
+.loginPitch {
+  margin: auto 0;
+  padding: clamp(32px, 7vh, 110px) 0 12px;
+  position: relative;
+}
+.loginPitch h2 {
+  margin: 0;
+  max-width: 20ch;
+  font-size: clamp(36px, 3.65vw, 72px);
+  line-height: 1.12;
+  letter-spacing: -0.037em;
+  text-wrap: balance;
+}
+.loginPitch p {
+  max-width: 38ch;
+  font-size: clamp(16px, 1.33vw, 22px);
+  color: var(--hero-detail);
+  margin: 20px 0 0;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.loginTools {
+  position: absolute;
+  top: 27px;
+  right: var(--space);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 1;
+}
+.loginTools .lang,
+.loginTools > button {
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--brand);
+  border-radius: 10px;
+}
+.loginTools .lang {
+  padding: 0 9px;
+  font-size: 14px;
+}
+.loginTools .lang svg:last-child {
+  display: block;
+}
+.loginTools .lang:hover,
+.loginTools > button:hover,
+.loginGoogle:hover {
+  background: var(--wash);
+}
+.loginBody {
+  display: grid;
+  place-items: center;
+  padding: 92px 38px 40px;
+}
+.loginForm {
+  width: min(100%, 414px);
+  min-width: 0;
+}
+.loginForm h1 {
+  font-size: clamp(30px, 2.65vw, 42px);
+  color: var(--brand);
+  margin: 0 0 28px;
+  outline: 0;
+  overflow-wrap: anywhere;
+}
+.loginGoogle,
+.loginForm .primary,
+.loginField {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+}
+.loginGoogle,
+.loginField {
+  border: 1px solid color-mix(in srgb, var(--muted) 38%, var(--paper));
+}
+.loginOr,
+.loginSwitch,
+.loginGuest {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.loginOr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 21px 0;
+}
+.loginOr:before,
+.loginOr:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.loginForm label,
+.loginLabel button {
+  font-size: 14px;
+  font-weight: 750;
+}
+.loginField {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 15px;
+  color: var(--muted);
+}
+.loginField input {
+  flex: 1;
+  color: var(--ink);
+  min-width: 0;
+  width: 100%;
+  background: none;
+  border: 0;
+  font-size: 16px;
+  outline: none;
+  height: 48px;
+  padding: 0 8px 0 0;
+}
+.loginField input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+  font-weight: 500;
+}
+.loginField button {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+.loginField:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.loginField:has([aria-invalid='true']) {
+  border-color: var(--red);
+}
+.loginLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.loginLabel button,
+.loginSwitch button {
+  color: var(--accent);
+  min-height: 40px;
+  margin-block: -10px;
+}
+.loginForm .primary {
+  margin-top: 24px;
+  gap: 12px;
+  font-size: 16px;
+}
+.loginForm button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.loginSwitch {
+  margin: 22px 0;
+  line-height: 1.9;
+}
+.loginGuest {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.loginGuest button {
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.loginGuest svg {
+  width: 17px;
+}
+.loginGuest small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.loginForm :is(.loginGuest, .loginLabel, .loginSwitch) button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--accent);
+}
+#loginMessage {
+  margin-top: 14px;
+  line-height: 1.5;
+  color: var(--success);
+  font-size: 14px;
+}
+#loginMessage[data-error='true'] {
+  color: var(--red);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loginForm .lucide-loader-circle {
+    animation: loginSpin 1s linear infinite;
+  }
+  @keyframes loginSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+@media (max-width: 1000px) {
+  main.loginPage {
+    grid-template-columns: 45% minmax(0, 1fr);
+  }
+  .loginStory::after {
+    max-height: 29vw;
+  }
+  .loginPitch h2 {
+    font-size: clamp(30px, 3.8vw, 38px);
+  }
+  .loginBody {
+    padding-inline: 30px;
+  }
+}
+@media (max-width: 760px) {
+  main.loginPage {
+    display: block;
+    --space: clamp(18px, 5vw, 35px);
+  }
+  .loginStory {
+    min-height: 0;
+    height: clamp(156px, 20svh, 186px);
+    padding-top: 10px;
+    background: var(--sky);
+  }
+  .loginStory::after {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    height: 100%;
+    width: 100%;
+    background-size: min(90%, 420px) auto;
+    mask-image:
+      linear-gradient(100deg, transparent 48%, black 57%),
+      linear-gradient(to bottom, transparent 29%, black 60%);
+    mask-composite: intersect;
+  }
+  .loginPitch {
+    padding: 0;
+    width: 49%;
+  }
+  .loginPitch h2 {
+    font-size: clamp(16px, 4.7vw, 23px);
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .loginPitch p {
+    display: none;
+  }
+  .loginPage .brand {
+    font-size: 20px;
+    min-height: 44px;
+    gap: 6px;
+  }
+  .loginPage .brand span {
+    width: 30px;
+    height: 30px;
+  }
+  .loginTools {
+    top: 10px;
+    gap: 2px;
+    right: 12px;
+  }
+  .loginTools .lang,
+  .loginTools > button {
+    background: var(--paper);
+    border-radius: 10px;
+  }
+  .loginBody {
+    padding: 24px var(--space) 28px;
+  }
+  .loginForm h1 {
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+  .loginOr {
+    margin: 14px 0;
+  }
+  .loginGuest {
+    padding-top: 8px;
+  }
+  .loginSwitch {
+    margin: 16px 0;
+  }
+  .loginForm .primary {
+    margin-top: 19px;
+  }
+  .loginLabel {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .loginBody {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .loginForm h1 {
+    font-size: 25px;
+    margin-bottom: 12px;
+  }
+  .loginOr,
+  .loginSwitch {
+    margin-block: 10px;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .loginStory {
+    height: 138px;
+    padding-top: 6px;
+  }
+  .loginPitch h2 {
+    font-size: 16px;
+  }
+  .loginStory::after {
+    background-size: min(90%, 358px) auto;
+  }
+}
+@media (max-width: 760px) and (max-height: 630px) {
+  .loginStory {
+    height: 68px;
+    background: var(--paper);
+  }
+  .loginStory::after,
+  .loginPitch {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .loginPage .brand {
+    font-size: 18px;
+  }
+  .loginTools .lang {
+    gap: 4px;
+  }
+  .loginLabel button,
+  .loginLabel label {
+    font-size: 13px;
+  }
+}
+
+.loginForm[data-email='false'] h1 {
+  margin-bottom: 14px;
+}
+.loginBenefit,
+.loginAvailability {
+  color: var(--muted);
+  margin: 0 0 24px;
+  line-height: 1.6;
+}
+.loginAvailability .text {
+  display: block;
+}
+.loginForm[data-email='false'] .loginGuest {
+  margin-top: 22px;
+}
+.loginGuest:has(.primary) {
+  border: 0;
+  padding: 0;
+}
+.loginForm .loginGuest .primary {
+  color: var(--on-accent);
+  margin: 0 0 12px;
+}
+.loginForm .loginGuest .primary:hover {
+  color: var(--on-accent);
+  text-decoration: none;
+}

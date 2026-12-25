@@ -1,0 +1,344 @@
+﻿.learnerDrop {
+  position: relative;
+}
+.learnerDrop > button[aria-expanded='true'],
+.learnerChoices button:hover,
+.prefsActions button[type='button']:hover {
+  background: var(--bg);
+}
+.learnerDrop .profile {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 12px;
+}
+.learnerDrop > button[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.learnerChoices {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(316px, calc(100vw - 32px));
+  max-height: calc(100dvh - 92px);
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 7px;
+  box-shadow:
+    0 14px 36px #011f511c,
+    0 3px 8px #011f510a;
+}
+.langChoices {
+  width: 182px;
+}
+.learnerChoices button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 13px;
+  min-height: 45px;
+  padding: 9px 12px;
+  font-size: 15px;
+  border-radius: 10px;
+}
+.learnerChoices button:focus-visible,
+.goalAdjust button:focus-visible,
+.goalAdjust input:focus-visible {
+  outline-offset: -3px;
+}
+.learnerChoices svg,
+.prefRow > svg {
+  color: var(--muted);
+}
+.langChoices button {
+  justify-content: space-between;
+}
+.langChoices button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--wash);
+}
+.langChoices svg,
+.learnerAccess button svg {
+  color: inherit;
+}
+.learnerIdentity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  overflow-wrap: anywhere;
+}
+.learnerIdentity b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.learnerIdentity small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.learnerIdentity .learnerAvatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 21px;
+  font-weight: 800;
+}
+.learnerIdentity svg {
+  color: inherit;
+  width: 27px;
+  height: 27px;
+}
+.learnerChoices .learnerIdentity {
+  padding: 12px 12px 0;
+}
+.learnerSync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 13px 12px 15px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 5px;
+}
+.learnerSync svg {
+  width: 17px;
+}
+.learnerAccess {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+}
+.learnerAccess [role='alert'] {
+  font-size: 14px;
+  color: var(--red);
+  padding: 0 12px;
+}
+.preferenceDialog {
+  width: min(454px, 94vw);
+}
+.preferenceDialog .dialog {
+  width: 100%;
+  padding: 20px 26px 24px;
+}
+.preferenceDialog h2 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+.prefs {
+  margin-top: 12px;
+}
+.prefs .learnerIdentity {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 16px 0 22px;
+}
+.prefs .learnerAvatar {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.prefs input[name='name'] {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.prefRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 68px;
+}
+.prefLanguage {
+  font-weight: 700;
+  border-bottom: 1px solid var(--line);
+}
+.prefLanguage .learnerDrop {
+  margin-left: auto;
+}
+.prefLanguage .lang svg:last-child {
+  display: block;
+}
+.prefLanguage .lang {
+  justify-content: space-between;
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  height: 44px;
+  padding: 0 10px;
+  width: 148px;
+  cursor: pointer;
+}
+.prefLanguage .lang:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+label.prefRow {
+  cursor: pointer;
+  border-bottom: 1px solid var(--line);
+}
+.prefs input[role='switch'] {
+  appearance: none;
+  width: 46px;
+  flex: none;
+  height: 26px;
+  padding: 3px;
+  border: 0;
+  border-radius: 20px;
+  margin: 0 0 0 auto;
+  background: var(--muted);
+  cursor: pointer;
+}
+.prefs input[role='switch']:before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: var(--paper);
+  border-radius: 50%;
+}
+.prefs input[role='switch']:checked {
+  background: var(--accent);
+}
+.prefs input[role='switch']:checked:before {
+  transform: translateX(20px);
+}
+.goalEditor {
+  padding-top: 8px;
+}
+.goalAdjust {
+  margin-left: auto;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.goalAdjust button {
+  height: 44px;
+  width: 44px;
+  border-radius: 10px;
+  color: var(--accent);
+}
+.goalAdjust button:hover {
+  background: var(--wash);
+}
+.goalAdjust button:disabled {
+  color: var(--muted);
+  opacity: 0.55;
+}
+.goalAdjust input[type='number'] {
+  appearance: textfield;
+  width: 56px;
+  margin: 0;
+  height: 44px;
+  border: 0;
+  text-align: center;
+  padding: 0;
+  font-weight: 800;
+  font-size: 17px;
+}
+.goalAdjust input::-webkit-inner-spin-button,
+.goalAdjust input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.goalPreview {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 5px 0 9px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.goalPreview b {
+  color: var(--ink);
+}
+.goalPreview span {
+  color: var(--red);
+}
+.goalTrack {
+  height: 7px;
+  border-radius: 6px;
+  background: var(--track);
+}
+.goalTrack div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+.prefsActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 30px;
+}
+.prefsActions button {
+  border-radius: 11px;
+  min-height: 46px;
+  padding: 0 18px;
+}
+.prefsActions .primary {
+  width: auto;
+  min-width: 138px;
+}
+@media (max-width: 650px) {
+  .learnerDrop .profile {
+    padding: 0;
+    margin: 0;
+    min-width: 44px;
+  }
+  .tools .langChoices {
+    right: -32px;
+  }
+  .preferenceDialog .dialog {
+    padding: 14px 18px 20px;
+  }
+  .prefsActions button {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .prefLanguage .lang,
+  .goalAdjust {
+    font-size: 16px;
+  }
+}
+@media (max-width: 375px) {
+  .goalAdjust button {
+    width: 39px;
+  }
+  .goalAdjust input[type='number'] {
+    width: 49px;
+  }
+  .prefRow {
+    gap: 6px;
+  }
+  .prefLanguage .lang {
+    width: 130px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goalTrack div {
+    transition: width 0.24s ease-out;
+  }
+  .prefs input[role='switch']:before {
+    transition: transform 0.16s ease-out;
+  }
+  .learnerChoices {
+    animation: dropChoices 0.15s ease-out;
+  }
+  @keyframes dropChoices {
+    from {
+      opacity: 0.5;
+      transform: translateY(-4px);
+    }
+  }
+}

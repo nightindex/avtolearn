@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Bookmark, CircleCheck, CircleDashed, CircleX, Search } from 'lucide-react'
 import { media, sample, type Bank } from './catalog'
 import { quantity, type Text } from './i18n'
-import type { ListFilter, ListOrigin, Profile, Run } from './model'
+import type { Draft, ListFilter, ListOrigin, Profile, Run } from './model'
 import { ResetProgress } from './ResetProgress'
 import './questions.css'
 
@@ -14,7 +14,7 @@ type Props = {
   profile: Profile
   origin?: ListOrigin
   toggle: (id: number) => void
-  start: (run: Run) => void
+  start: (run: Run, resumed?: Draft) => void
   reset: () => void
   goBank: () => void
 }
@@ -47,6 +47,14 @@ export function QuestionList({
   const ids = (review ? profile.mistakeIds : page === 'saved' ? profile.saved : catalog).filter(
     (id) => numbers.has(id) && bank.items[id],
   )
+  const savedBank = profile.bankDrafts?.[profile.lang]
+  const resume =
+    savedBank?.run.fullBank &&
+    savedBank.run.ids.length === ids.length &&
+    savedBank.run.ids.every((id, i) => id === ids[i]) &&
+    ids[savedBank.index] !== undefined
+      ? savedBank
+      : undefined
   const status = (id: number) =>
     profile.latest[id] === true ? 'right' : review || profile.latest[id] === false ? 'wrong' : 'fresh'
   const term = normalize(query)
@@ -143,10 +151,46 @@ export function QuestionList({
               {t(list.length > 20 ? 'mixedStudy' : 'practiceAll')} · {Math.min(list.length, 20)}
             </button>
           )}
-          <button className="primary studyStart" disabled={!practice.length} onClick={() => launch(practice)}>
-            {t(review && (priority || filter === 'wrong') ? 'reviewWrong' : 'startStudy')}{' '}
-            {practice.length > 0 && '· ' + Math.min(practice.length, 20)} <ArrowRight />
-          </button>
+          {page === 'bank' ? (
+            <>
+              <button className="text bankQuick" disabled={!practice.length} onClick={() => launch(practice)}>
+                {t(term || filter !== 'all' ? 'bankSelection' : 'random')} · {Math.min(practice.length, 20)}
+              </button>
+              <button
+                className="primary studyStart bankStart"
+                onClick={() =>
+                  start(
+                    {
+                      mode: 'bank',
+                      fullBank: true,
+                      ids,
+                      listOrigin: { query, filter, limit, position: 0, scroll: window.scrollY },
+                    },
+                    resume,
+                  )
+                }
+              >
+                <span>
+                  {t(resume ? 'bankResume' : 'bankStart')}
+                  <small>
+                    {resume
+                      ? t('currentQuestion') + ' ' + (resume.index + 1) + ' / ' + ids.length
+                      : quantity(ids.length, t)}
+                  </small>
+                </span>
+                <ArrowRight />
+              </button>
+            </>
+          ) : (
+            <button
+              className="primary studyStart"
+              disabled={!practice.length}
+              onClick={() => launch(practice)}
+            >
+              {t(review && (priority || filter === 'wrong') ? 'reviewWrong' : 'startStudy')}{' '}
+              {practice.length > 0 && '· ' + Math.min(practice.length, 20)} <ArrowRight />
+            </button>
+          )}
         </div>
       </div>
       {review && (

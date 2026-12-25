@@ -200,9 +200,13 @@ nav button[aria-current='page'] {
   font-weight: 700;
 }
 
-.counts svg,
-.stats:hover .text {
+.counts svg {
   color: var(--accent);
+}
+.stats:is(:hover, :focus-visible) .text {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 progress {
   appearance: none;
