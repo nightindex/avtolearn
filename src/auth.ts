@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import type { Language } from './catalog'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -23,7 +24,7 @@ export async function googleEnabled(signal: AbortSignal) {
 
 const callback = location.origin + location.pathname
 export type AuthRequest =
-  | { action: 'login' | 'register'; email: string; password: string }
+  | { action: 'login' | 'register'; email: string; password: string; lang: Language }
   | { action: 'reset'; email: string }
   | { action: 'google' }
 
@@ -46,7 +47,7 @@ export async function authenticate(request: AuthRequest) {
   const credentials = { email: request.email, password: request.password }
   const { data, error } =
     request.action === 'register'
-      ? await auth.signUp({ ...credentials, options: { emailRedirectTo: callback } })
+      ? await auth.signUp({ ...credentials, options: { emailRedirectTo: callback, data: { language: request.lang } } })
       : await auth.signInWithPassword(credentials)
   if (error) throw error
   return data.session ? 'authenticated' : 'checkEmail'

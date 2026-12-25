@@ -704,6 +704,12 @@ const words = {
   menu: ['Меню', 'Menyu', 'Меню'],
   lang: ['Язык', 'Til', 'Тил'],
   loading: ['Загрузка…', 'Yuklanmoqda…', 'Юкланмоқда…'],
+  loadingProgress: ['Загружаем ваш прогресс…', 'Natijalaringiz yuklanmoqda…', 'Натижаларингиз юкланмоқда…'],
+  slowLoad: [
+    'Загрузка занимает больше времени, чем обычно. Проверьте подключение к интернету.',
+    'Yuklash odatdagidan uzoq davom etmoqda. Internet aloqasini tekshiring.',
+    'Юклаш одатдагидан узоқ давом этмоқда. Интернет алоқасини текширинг.',
+  ],
   error: ['Не удалось загрузить материалы', 'Materiallar yuklanmadi', 'Материаллар юкланмади'],
   storage: ['Не удалось сохранить прогресс', 'Natijalar saqlanmadi', 'Натижалар сақланмади'],
   lessonSource: ['Материалы на узбекском', 'O‘zbekcha materiallar', 'Материаллар ўзбек тилида'],

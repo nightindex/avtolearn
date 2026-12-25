@@ -1,4 +1,5 @@
 import { RoadSigns } from './RoadSigns'
+import { Loading } from './Loading'
 import { useState, useEffect, useRef } from 'react'
 import DOMPurify from 'dompurify'
 import {
@@ -283,10 +284,10 @@ export function Library({ reading, setReading, t, data, page, group, setGroup, l
       </div>
       <div className="panel bookRows">
         {total === undefined && (
-          <div className="bookEmpty" role="status">
+          <div className="bookEmpty">
             {failed ? (
               <>
-                <p>{t('error')}</p>
+                <p role="alert">{t('error')}</p>
                 <button
                   className="text"
                   onClick={() => {
@@ -298,7 +299,7 @@ export function Library({ reading, setReading, t, data, page, group, setGroup, l
                 </button>
               </>
             ) : (
-              t('loading')
+              <Loading key={retry} t={t} mode="list" retry={() => setRetry(retry + 1)} />
             )}
           </div>
         )}

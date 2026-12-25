@@ -1,0 +1,1 @@
+{{ if eq .Data.language "uz" }}Pochtangizni tasdiqlang{{ else if eq .Data.language "uz-cyrl" }}Почтангизни тасдиқланг{{ else }}Подтвердите почту{{ end }} · AvtoLearn

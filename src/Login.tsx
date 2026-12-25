@@ -20,6 +20,7 @@ import {
 } from "./auth";
 import { authFailure } from "./authFailure";
 import "./login.css";
+import { InlineLoader } from "./Loading";
 
 type Mode = "login" | "register" | "reset";
 type Props = {
@@ -155,7 +156,7 @@ export function Login({ lang, dark, onLanguage, onTheme, enter }: Props) {
       secret.focus();
       return;
     }
-    void send({ action: mode, email: address, password: secret.value });
+    void send({ action: mode, email: address, password: secret.value, lang });
   }
   const invalidEmail = message === "authInvalidEmail";
   const invalidPassword =
@@ -208,7 +209,7 @@ export function Login({ lang, dark, onLanguage, onTheme, enter }: Props) {
             </>
           ) : (
             <div className="loginAvailability" role="status">
-              {google === "checking" ? t("loading") : t("googleOff")}
+              {google === "checking" ? <InlineLoader t={t} /> : t("googleOff")}
               {google === "error" && (
                 <button
                   className="text"

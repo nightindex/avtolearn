@@ -18,6 +18,7 @@ import {
   Settings,
 } from 'lucide-react'
 import { Account } from './Account'
+import { Loading } from './Loading'
 import { AccountTools, Preferences } from './Preferences'
 import type { Learner } from './learner'
 import { blankReading } from './merge'
@@ -82,6 +83,12 @@ function App({ learner }: { learner: Learner }) {
   const [data, setData] = useState<Catalog>()
   const [bank, setBank] = useState<Bank>()
   const [error, setError] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const retryLoad = () => {
+    setError(false)
+    setModal(null)
+    setLoadAttempt((n) => n + 1)
+  }
 
   const t = translate(p.lang)
   const [listReturn, setListReturn] = useState<Run['listOrigin']>()
@@ -112,10 +119,18 @@ function App({ learner }: { learner: Learner }) {
   }, [bank])
   useEffect(() => {
     if (login || data) return
+    let active = true
     read<Catalog>('index')
-      .then(setData)
-      .catch(() => setError(true))
-  }, [login, data])
+      .then((value) => {
+        if (active) setData(value)
+      })
+      .catch(() => {
+        if (active) setError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [login, data, loadAttempt])
   useEffect(() => {
     if (login) return
     let active = true
@@ -130,7 +145,7 @@ function App({ learner }: { learner: Learner }) {
     return () => {
       active = false
     }
-  }, [p.lang, login])
+  }, [p.lang, login, loadAttempt])
   useEffect(() => {
     function route() {
       setModal(null)
@@ -193,15 +208,9 @@ function App({ learner }: { learner: Learner }) {
     return (
       <main className="result">
         {t('error')}{' '}
-        <button className="primary" onClick={() => location.reload()}>
+        <button className="primary" onClick={retryLoad}>
           {t('retry')}
         </button>
-      </main>
-    )
-  if (!data || !bank)
-    return (
-      <main className="result" role="status">
-        {t('loading')}
       </main>
     )
   const warning =
@@ -220,7 +229,9 @@ function App({ learner }: { learner: Learner }) {
       saved: p.saved.includes(id) ? p.saved.filter((x) => x !== id) : [id, ...p.saved],
     })
   }
-  if (run && run.ids.every((id) => bank.items[id]))
+  if (run && (!data || !bank))
+    return <Loading key={loadAttempt} t={t} mode="brand" retry={retryLoad} />
+  if (data && bank && run && run.ids.every((id) => bank.items[id]))
     return (
       <main className="focus">
         {warning}
@@ -350,9 +361,11 @@ function App({ learner }: { learner: Learner }) {
             progress={() => go('progress')}
           />
         </header>
-        <main key={page}>
+        <main key={page} className={data && bank ? 'pageReady' : undefined}>
           {warning}
-          {page === 'home' ? (
+          {!data || !bank ? (
+            <Loading key={loadAttempt} t={t} mode={page === 'home' ? 'dashboard' : 'list'} retry={retryLoad} />
+          ) : page === 'home' ? (
             <Home
               editGoal={() => {
                 focusGoal.current = true
@@ -456,7 +469,7 @@ function App({ learner }: { learner: Learner }) {
               <X />
             </button>
           </div>
-          {modal === 'random' && (
+          {data && modal === 'random' && (
             <>
               <p>{t('choose')}</p>
               {[10, 20, 50].map((n) => (
@@ -470,7 +483,8 @@ function App({ learner }: { learner: Learner }) {
               ))}
             </>
           )}
-          {(modal === 'profile' || modal === 'settings') && (
+          {!data && modal && <Loading key={loadAttempt} t={t} mode="list" retry={retryLoad} />}
+          {data && (modal === 'profile' || modal === 'settings') && (
             <Preferences
               key={modal}
               p={p}

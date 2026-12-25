@@ -5,6 +5,7 @@ import { openLearner, type Learner } from './learner'
 import { translate } from './i18n'
 import { initial, clearDraft } from './model'
 import './account.css'
+import { Loading } from './Loading'
 
 export function Account({ children }: { children: (learner: Learner) => ReactNode }) {
   const [user, setUser] = useState<User | null>()
@@ -84,6 +85,8 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
     }
   }
   if (!failure && !recovery && !offer && learner && learner.user?.id === user?.id) return children(learner)
+  if (!failure && !recovery && !offer)
+    return <Loading t={t} mode="brand" profile={!!user} />
   return (
     <main className="accountPage">
       <section className="panel">
@@ -136,7 +139,7 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
               {t('signOut')}
             </button>
           </form>
-        ) : offer && learner ? (
+        ) : offer && learner && (
           <>
             <h1>{t('importTitle')}</h1>
             <strong>{user?.email}</strong>
@@ -160,8 +163,6 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
               {t('importNo')}
             </button>
           </>
-        ) : (
-          <p role="status">{t('loading')}</p>
         )}
         {invalid && <p role="alert">{t('authError')}</p>}
       </section>

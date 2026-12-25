@@ -45,6 +45,11 @@
   align-items: center;
   min-height: 54px;
   padding: 0;
+  font-size: 28px;
+}
+.loginPage .brand span {
+  width: 44px;
+  height: 44px;
 }
 .loginPitch {
   margin: auto 0;
@@ -305,13 +310,13 @@
     display: none;
   }
   .loginPage .brand {
-    font-size: 20px;
+    font-size: 23px;
     min-height: 44px;
     gap: 6px;
   }
   .loginPage .brand span {
-    width: 30px;
-    height: 30px;
+    width: 35px;
+    height: 35px;
   }
   .loginTools {
     top: 10px;
@@ -384,7 +389,7 @@
 }
 @media (max-width: 370px) {
   .loginPage .brand {
-    font-size: 18px;
+    font-size: 20px;
   }
   .loginTools .lang {
     gap: 4px;

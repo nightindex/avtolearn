@@ -1,0 +1,1 @@
+{{ if eq .Data.language "uz" }}Parolni yangilash{{ else if eq .Data.language "uz-cyrl" }}Паролни янгилаш{{ else }}Смена пароля{{ end }} · AvtoLearn

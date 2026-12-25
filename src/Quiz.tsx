@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import { InlineLoader } from './Loading'
 import {
   ArrowRight,
   Bookmark,
@@ -363,7 +364,7 @@ export function Quiz({
           </button>
         </div>
       </div>
-      {pending && <span role="status">{t('loading')}</span>}
+      {pending && <InlineLoader t={t} />}
       {languageError && (
         <button role="alert" onClick={() => setLanguageError(false)}>
           {t('error')} <X />

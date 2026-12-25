@@ -1,0 +1,188 @@
+﻿main.waitBrand {
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 24px;
+}
+.waitIdentity {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.waitIdentity strong {
+  font-size: 30px;
+  letter-spacing: -0.04em;
+  color: var(--brand);
+}
+.waitWheel {
+  width: 72px;
+  height: 72px;
+  background: var(--brand);
+  mask: url('/catalog/logo.svg') center / contain no-repeat;
+}
+.waitTrack {
+  display: block;
+  width: 148px;
+  height: 4px;
+  background: var(--track);
+  overflow: hidden;
+  border-radius: 4px;
+  margin: 10px auto 2px;
+}
+.waitTrack::before {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform: translateX(75%);
+}
+.inlineWait {
+  display: inline-grid;
+  place-items: center;
+  width: 88px;
+  height: 20px;
+  vertical-align: middle;
+}
+.inlineWait .waitTrack {
+  width: 100%;
+  margin: 0;
+}
+.waitNotice {
+  margin: 24px auto;
+  max-width: 360px;
+  text-align: center;
+  color: var(--muted);
+}
+.waitNotice button {
+  padding: 12px;
+}
+.waitHero {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  min-height: clamp(234px, 18vw, 296px);
+  padding: 28px 5%;
+  border-radius: 16px;
+  background: var(--wash);
+}
+.waitContent span {
+  display: block;
+  background: var(--line);
+  border-radius: 6px;
+  width: 55%;
+  height: 14px;
+}
+.waitHero span {
+  background: var(--line);
+}
+.waitHome .practice {
+  padding-top: 26px;
+}
+.waitHero span:first-child {
+  height: 30px;
+  width: 65%;
+}
+.waitHero span:last-child {
+  height: 46px;
+  width: min(156px, 60%);
+  margin-top: 12px;
+  border-radius: 12px;
+}
+.waitHome .goal span:last-child {
+  width: 100%;
+  height: 8px;
+}
+.waitHome .practice > span,
+.waitHome .summary > span {
+  width: 44%;
+  height: 22px;
+  margin-bottom: 18px;
+}
+.waitRows {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 4px 20px;
+}
+.waitRows > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 74px;
+}
+.waitRows > div + div {
+  border-top: 1px solid var(--line);
+}
+.waitRows span:first-child {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.waitRows > div:nth-child(even) span:last-child {
+  width: 38%;
+}
+.waitHome .summary .waitRows {
+  padding: 0;
+}
+@media (max-width: 850px) {
+  .waitHero {
+    min-height: 212px;
+  }
+  .waitHome .goal span:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .waitWheel {
+    animation: steer 2.8s ease-in-out infinite;
+  }
+  .waitTrack::before {
+    animation: waitSlide 1.3s ease-in-out infinite alternate;
+  }
+  .waitContent span {
+    animation: waitPulse 1.1s ease-in-out infinite alternate;
+  }
+  .waitBrand,
+  .waitContent,
+  .workspace main.pageReady {
+    animation: waitEnter 200ms ease-out;
+  }
+}
+@keyframes steer {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+@keyframes waitSlide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(150%);
+  }
+}
+@keyframes waitPulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes waitEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
