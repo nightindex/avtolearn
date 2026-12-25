@@ -4,6 +4,9 @@ dist/
 *.tsbuildinfo
 .env*
 !.env.example
+client_secret_*.json
+.vercel/
+supabase/.temp/
 .DS_Store
 .taste-skill/
 .impeccable/

@@ -1,6 +1,9 @@
 * {
   box-sizing: border-box;
 }
+body {
+  margin: 0;
+}
 :root {
   --sidebar: #f8faff;
   --brand: #011f51;

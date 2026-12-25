@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { supabase, restore, logout } from './auth'
+import { supabase, restore, logout, minimumPasswordLength } from './auth'
 import { openLearner, type Learner } from './learner'
 import { translate } from './i18n'
 import { initial, clearDraft } from './model'
@@ -24,16 +24,20 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
     restore()
       .then((current) => {
         if (!active) return
-        setRecovery(!!current && sessionStorage.getItem('avtolearn.recovery') === current.id)
+        const recoveryOwner = sessionStorage.getItem('avtolearn.recovery')
+        if (recoveryOwner !== current?.id) sessionStorage.removeItem('avtolearn.recovery')
+        setRecovery(!!current && recoveryOwner === current.id)
         setUser(current ?? null)
         const subscription = supabase?.auth.onAuthStateChange((event, session) => {
           if (event === 'SIGNED_OUT') {
             clearDraft()
             history.replaceState(null, '', '/login')
-            sessionStorage.removeItem('avtolearn.recovery')
-            setRecovery(false)
           }
-          if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
+          if (['SIGNED_IN', 'PASSWORD_RECOVERY', 'SIGNED_OUT', 'INITIAL_SESSION'].includes(event)) {
+            if (!session || sessionStorage.getItem('avtolearn.recovery') !== session.user.id) {
+              sessionStorage.removeItem('avtolearn.recovery')
+              setRecovery(false)
+            }
             setUser((prev) => (prev?.id === session?.user.id ? prev : (session?.user ?? null)))
           }
         }).data.subscription
@@ -85,7 +89,7 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
     }
   }
   if (!failure && !recovery && !offer && learner && learner.user?.id === user?.id) return children(learner)
-  if (!failure && !recovery && !offer)
+  if (!failure && !recovery && (!offer || learner?.user?.id !== user?.id))
     return <Loading t={t} mode="brand" profile={!!user} />
   return (
     <main className="accountPage">
@@ -111,10 +115,13 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
             method="post"
             onSubmit={async (e) => {
               e.preventDefault()
-              if (!supabase || busy) return
+              if (!supabase || busy || !user) return
               const password = String(new FormData(e.currentTarget).get('password'))
               setBusy(true)
               try {
+                const { data } = await supabase.auth.getSession()
+                if (data.session?.user.id !== user.id || sessionStorage.getItem('avtolearn.recovery') !== user.id)
+                  throw Error('Recovery session changed')
                 const { error } = await supabase.auth.updateUser({ password })
                 if (error) throw error
                 sessionStorage.removeItem('avtolearn.recovery')
@@ -130,7 +137,8 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
             <h1>{t('authReset')}</h1>
             <label>
               {t('newPassword')}
-              <input name="password" type="password" autoComplete="new-password" minLength={6} required />
+              <input name="password" type="password" autoComplete="new-password" minLength={minimumPasswordLength} required />
+              <small>{t('authShort')}</small>
             </label>
             <button disabled={busy} className="primary">
               {t('savePassword')}

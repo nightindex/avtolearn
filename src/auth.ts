@@ -10,6 +10,7 @@ export const supabase =
       })
     : null
 export const emailEnabled = import.meta.env.VITE_ENABLE_EMAIL_AUTH === 'true'
+export const minimumPasswordLength = 15
 
 export async function googleEnabled(signal: AbortSignal) {
   if (!url || !key) return false
@@ -50,6 +51,8 @@ export async function authenticate(request: AuthRequest) {
     request.action === 'register'
       ? await auth.signUp({ ...credentials, options: { emailRedirectTo: callback, data: { language: request.lang } } })
       : await auth.signInWithPassword(credentials)
+  if (request.action === 'register' && (error?.code === 'email_exists' || error?.code === 'user_already_exists'))
+    return 'checkEmail'
   if (error) throw error
   return data.session ? 'authenticated' : 'checkEmail'
 }
@@ -63,10 +66,11 @@ export async function restore() {
   if (code || failure) {
     try {
       if (!code || failure) throw Error('Invalid callback')
-      // The SDK may read a flow identifier from the callback query.
       const { data, error } = await supabase.auth.exchangeCodeForSession(code)
       if (error || !data.session) throw error ?? Error('No session')
-      if (params.get('recovery') === '1' || ('redirectType' in data && data.redirectType === 'recovery')) {
+      // Only the SDK's locally initiated recovery flow should open the reset form.
+      sessionStorage.removeItem('avtolearn.recovery')
+      if ('redirectType' in data && data.redirectType === 'recovery') {
         sessionStorage.setItem('avtolearn.recovery', data.session.user.id)
       }
     } finally {

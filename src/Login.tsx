@@ -14,6 +14,7 @@ import { translate, type Key } from "./i18n";
 import type { Language } from "./catalog";
 import {
   emailEnabled,
+  minimumPasswordLength,
   googleEnabled,
   authenticate,
   type AuthRequest,
@@ -116,7 +117,11 @@ export function Login({ lang, dark, onLanguage, onTheme, enter }: Props) {
     try {
       const result = await authenticate(request);
       if (result === "authenticated") enter();
-      if (result === "checkEmail") setMessage("authSent");
+      if (result === "checkEmail") {
+        if (password.current) password.current.value = "";
+        setShow(false);
+        setMessage("authSent");
+      }
       if (result === "unavailable") setMessage("authOffline");
     } catch (error) {
       setMessage(authFailure(error));
@@ -151,7 +156,7 @@ export function Login({ lang, dark, onLanguage, onTheme, enter }: Props) {
       secret.focus();
       return;
     }
-    if (register && secret.value.length < 6) {
+    if (register && secret.value.length < minimumPasswordLength) {
       setMessage("authShort");
       secret.focus();
       return;
@@ -254,6 +259,7 @@ export function Login({ lang, dark, onLanguage, onTheme, enter }: Props) {
                   <>
                     <div className="loginLabel">
                       <label htmlFor="auth-secret">{t("authPassword")}</label>
+                      {register && <small id="passwordHint">{t("authShort")}</small>}
                       {!register && (
                         <button
                           type="button"
@@ -272,12 +278,13 @@ export function Login({ lang, dark, onLanguage, onTheme, enter }: Props) {
                         required
                         type={show ? "text" : "password"}
                         id="auth-secret"
+                        minLength={register ? minimumPasswordLength : undefined}
                         autoComplete={
                           register ? "new-password" : "current-password"
                         }
                         aria-invalid={invalidPassword}
                         aria-describedby={
-                          invalidPassword ? "loginMessage" : undefined
+                          invalidPassword ? "loginMessage" : register ? "passwordHint" : undefined
                         }
                       />
                       <button

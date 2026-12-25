@@ -14,9 +14,6 @@ export function authFailure(error: unknown): Key {
       return "authMailLimit";
     case "weak_password":
       return "authWeak";
-    case "email_exists":
-    case "user_already_exists":
-      return "authTryLogin";
     case "email_not_confirmed":
       return "authConfirm";
     case "invalid_credentials":

@@ -102,7 +102,7 @@ const words = {
     'Тўғри почта манзилини киритинг.',
   ],
   authRequired: ['Введите пароль.', 'Parolni kiriting.', 'Паролни киритинг.'],
-  authShort: ['Введите не менее 6 символов.', 'Kamida 6 ta belgi kiriting.', 'Камида 6 та белги киритинг.'],
+  authShort: ['Не менее 15 символов', 'Kamida 15 ta belgi', 'Камида 15 та белги'],
   authWeak: [
     'Выберите более надёжный пароль. Используйте буквы, цифры и специальные символы.',
     'Kuchliroq parol tanlang. Harflar, raqamlar va maxsus belgilarni ishlating.',
@@ -122,11 +122,6 @@ const words = {
     'Не удалось отправить письмо. Попробуйте позже.',
     'Xat yuborilmadi. Keyinroq qayta urining.',
     'Хат юборилмади. Кейинроқ қайта урининг.',
-  ],
-  authTryLogin: [
-    'Если у вас уже есть аккаунт, войдите или восстановите пароль.',
-    'Hisobingiz bo‘lsa, tizimga kiring yoki parolni tiklang.',
-    'Ҳисобингиз бўлса, тизимга киринг ёки паролни тикланг.',
   ],
   authConfirm: [
     'Подтвердите почту по ссылке из письма, затем войдите.',

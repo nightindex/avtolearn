@@ -47,6 +47,10 @@ Open `/` or `/login` to view the sign-in page. Guest access opens `/home` and re
 
 ## Account behavior and verification
 
+Before opening registration, set the Supabase Auth minimum password length to 15 to match the registration and reset forms. Existing login passwords remain accepted by the UI. Confirm email verification, rate limits, SMTP delivery and recovery with a test account.
+
+Only use the project's public `sb_publishable_` key in the browser. Changing the Supabase project also requires updating the exact HTTPS origin in the `connect-src` policy in `vercel.json`. Keep OAuth client secrets and SMTP passwords in Supabase.
+
 - The authenticated user ID owns one versioned profile containing preferences, answers, bookmarks, mistake history, ticket results, the most recent 100 attempts, topic and full-bank sessions, and lesson reading progress. An in-flight timed exam stays in browser history.
 - Guest import is opt-in. Existing account answers and drafts take precedence. The local guest copy remains visible to people using the same browser. A guest profile is offered once per account on that browser.
 - Cloud writes are debounced for 400 ms. Pending changes use an account-specific local retry record. The app checks for newer revisions on focus, reconnect and every 30 seconds while visible. Concurrent edits merge independent items. Overlapping edits to a single answer or draft favor the last writer. Profile snapshots are limited to 2 MiB. This is learner-managed study data, not certified exam evidence.
