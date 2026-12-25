@@ -37,10 +37,12 @@ import {
   CircleDot,
   Play,
 } from 'lucide-react'
-import { quantity, type Text } from './i18n'
+import { languages, quantity, type Text } from './i18n'
+import { durationMinutes } from './model'
 import { sample } from './catalog'
 import type { Profile, Run, TopicFilter, TopicOrigin, TopicMode, Draft } from './model'
 import groups from './topics.json'
+import { readOptions, rememberOptions, TestFields } from './TestSetup'
 import './topics.css'
 
 const sections = [
@@ -106,17 +108,20 @@ const filters = {
 const statusIcons = { new: CircleDashed, active: CircleDot, finished: CircleCheck }
 
 export function Topics({
+  preferenceKey,
   t,
   profile,
   start,
   origin,
 }: {
+  preferenceKey: string
   t: Text
   profile: Profile
   start: (run: Run, resumed?: Draft) => void
   origin?: TopicOrigin
 }) {
   const { latest, lang, topicDrafts = [] } = profile
+  const [options, setOptions] = useState(() => readOptions(preferenceKey, lang).options)
   const rows = keys.map((key) => {
     const ids = topics[key]
     const unanswered = ids.filter((id) => latest[id] === undefined)
@@ -250,13 +255,15 @@ export function Topics({
           const Icon = symbols[key]
           const StatusIcon = statusIcons[status]
           const open = expanded === key
-          const paused = topicDrafts.filter(
-            (d) =>
-              d.lang === lang &&
-              d.run.topic === key &&
-              d.run.topicMode &&
-              d.run.ids.every((id) => ids.includes(id)),
-          )
+          const paused = options.timed
+            ? []
+            : topicDrafts.filter(
+                (d) =>
+                  d.lang === lang &&
+                  d.run.topic === key &&
+                  d.run.topicMode &&
+                  d.run.ids.every((id) => ids.includes(id)),
+              )
           const pools = { next: unanswered, all: ids, random: ids, wrong, unanswered }
           const primary: TopicMode =
             paused[0]?.run.topicMode ?? (unanswered.length ? 'next' : wrong.length ? 'wrong' : 'all')
@@ -275,11 +282,13 @@ export function Topics({
               saved?.run.ids.length ??
               (mode === 'next' || mode === 'random' ? Math.min(20, pool.length) : pool.length)
             function launch() {
+              if (!saved) rememberOptions(preferenceKey, options)
               const set =
                 saved?.run.ids ?? (shuffle || mode === 'random' ? sample(pool, count) : pool.slice(0, count))
               start(
                 {
                   mode: 'topics',
+                  options: saved ? saved.run.options : options,
                   topic: key,
                   topicMode: mode,
                   topicOrigin: {
@@ -319,6 +328,7 @@ export function Topics({
                     {saved
                       ? t(label) + ' · ' + Object.keys(saved.answers).length + '/' + count
                       : quantity(count, t)}
+                    {options.timed && count > 0 && ' · ' + durationMinutes(count) + ' ' + t('minShort')}
                   </small>
                 </span>
               </button>
@@ -363,33 +373,49 @@ export function Topics({
                 <ChevronDown className="topicChevron" />
               </button>
               {open && (
-                <div className="topicSets">
-                  <div className="topicPlan">
-                    <div className="topicSummary">
-                      <span>
-                        {t('topicAnswered')} {ids.length - unanswered.length}/{ids.length}
-                      </span>
-                      <strong>
-                        {Math.round((100 * correct) / ids.length)}% {t('topic_c').toLowerCase()}
-                      </strong>
+                <>
+                  <details className="topicSetup">
+                    <summary>
+                      {t('quizOptions')} · {t(options.timed ? 'timedMode' : 'studyMode')} ·{' '}
+                      {languages[options.language]}
+                    </summary>
+                    <div className="testSetup">
+                      <TestFields t={t} value={options} change={setOptions} />
+                      {options.timed && (
+                        <div className="testRules">
+                          {t('testPace')} · {t('examScoring')}
+                        </div>
+                      )}
                     </div>
-                    <div className="topicMeter" aria-hidden="true">
-                      <i style={{ width: (correct / ids.length) * 100 + '%' }} />
-                      <i style={{ width: (wrong.length / ids.length) * 100 + '%' }} />
+                  </details>
+                  <div className="topicSets">
+                    <div className="topicPlan">
+                      <div className="topicSummary">
+                        <span>
+                          {t('topicAnswered')} {ids.length - unanswered.length}/{ids.length}
+                        </span>
+                        <strong>
+                          {Math.round((100 * correct) / ids.length)}% {t('topic_c').toLowerCase()}
+                        </strong>
+                      </div>
+                      <div className="topicMeter" aria-hidden="true">
+                        <i style={{ width: (correct / ids.length) * 100 + '%' }} />
+                        <i style={{ width: (wrong.length / ids.length) * 100 + '%' }} />
+                      </div>
+                      {action(primary, true)}
                     </div>
-                    {action(primary, true)}
+                    <div className="topicOptions">
+                      {modes.map(([mode]) =>
+                        mode !== primary &&
+                        (mode !== 'next' ||
+                          paused.some((d) => d.run.topicMode === 'next') ||
+                          unanswered.length > 20)
+                          ? action(mode)
+                          : null,
+                      )}
+                    </div>
                   </div>
-                  <div className="topicOptions">
-                    {modes.map(([mode]) =>
-                      mode !== primary &&
-                      (mode !== 'next' ||
-                        paused.some((d) => d.run.topicMode === 'next') ||
-                        unanswered.length > 20)
-                        ? action(mode)
-                        : null,
-                    )}
-                  </div>
-                </div>
+                </>
               )}
             </div>
           )

@@ -29,6 +29,7 @@ import { QuestionList } from './QuestionList'
 import { Tickets } from './Tickets'
 import { Library } from './Library'
 import { Quiz } from './Quiz'
+import { readOptions, TestSetup } from './TestSetup'
 import { sample, read, type Bank, type Catalog } from './catalog'
 import { translate, quantity } from './i18n'
 import {
@@ -84,7 +85,9 @@ function App({ learner }: { learner: Learner }) {
   const [group, setGroup] = useState(0)
   const [run, setRun] = useState<Run | undefined>(() => draft(p.lang, owner)?.run)
   const [attempt, setAttempt] = useState(0)
-  const [modal, setModal] = useState<'profile' | 'random' | 'settings' | null>(null)
+  const [modal, setModal] = useState<'profile' | 'settings' | null>(null)
+  const [setup, setSetup] = useState<Run>()
+  const preferenceKey = 'avtolearn.test.' + (owner ?? 'guest') + '.' + p.lang
   const [drawer, setDrawer] = useState(false)
   const sidebarTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(sidebarTimer.current), [])
@@ -157,6 +160,7 @@ function App({ learner }: { learner: Learner }) {
   }, [p.lang, login, loadAttempt])
   const route = useCallback(() => {
     migrateBookmark()
+    setSetup(undefined)
     if (owner && atLogin()) history.replaceState(null, '', '/home')
     setModal(null)
     setLogin(!owner && atLogin())
@@ -204,7 +208,12 @@ function App({ learner }: { learner: Learner }) {
   function start(value: Run, resumed?: Draft) {
     if (resumed) history.replaceState({ learner: owner, avtoDraft: { ...resumed, run: value } }, '')
     setModal(null)
-    setRun(value)
+    setSetup(undefined)
+    if (resumed || value.options) setRun(value)
+    else {
+      const { shuffleAnswers } = readOptions(preferenceKey, p.lang).options
+      setRun({ ...value, options: { language: p.lang, timed: false, shuffleAnswers } })
+    }
     window.scrollTo(0, 0)
   }
   if (login)
@@ -242,8 +251,7 @@ function App({ learner }: { learner: Learner }) {
       saved: p.saved.includes(id) ? p.saved.filter((x) => x !== id) : [id, ...p.saved],
     })
   }
-  if (run && (!data || !bank))
-    return <Loading key={loadAttempt} t={t} mode="brand" retry={retryLoad} />
+  if (run && (!data || !bank)) return <Loading key={loadAttempt} t={t} mode="brand" retry={retryLoad} />
   if (data && bank && run && run.ids.every((id) => bank.items[id]))
     return (
       <main className="focus" data-mode={run.mode}>
@@ -387,10 +395,17 @@ function App({ learner }: { learner: Learner }) {
         <main key={page} className={data && bank ? 'pageReady' : undefined}>
           {warning}
           {!data || !bank ? (
-            <Loading key={loadAttempt} t={t} mode={page === 'home' ? 'dashboard' : 'list'} retry={retryLoad} />
+            <Loading
+              key={loadAttempt}
+              t={t}
+              mode={page === 'home' ? 'dashboard' : 'list'}
+              retry={retryLoad}
+            />
           ) : page === 'home' ? (
             <Home
-              resume={(draft) => start({ ...draft.run, listOrigin: undefined, topicOrigin: undefined }, draft)}
+              resume={(draft) =>
+                start({ ...draft.run, listOrigin: undefined, topicOrigin: undefined }, draft)
+              }
               editGoal={() => {
                 focusGoal.current = true
                 setModal('settings')
@@ -399,8 +414,8 @@ function App({ learner }: { learner: Learner }) {
               t={t}
               data={data}
               go={go}
-              exam={() => start({ mode: 'exam', ids: sample(data.ids, 20) })}
-              random={() => setModal('random')}
+              exam={() => setSetup({ mode: 'exam', ids: sample(data.ids, 20) })}
+              random={() => setSetup({ mode: 'random', ids: [] })}
             />
           ) : page === 'progress' ? (
             <Results
@@ -409,10 +424,17 @@ function App({ learner }: { learner: Learner }) {
               p={p}
               t={t}
               ids={data.ids}
-              start={() => start({ mode: 'exam', ids: sample(data.ids, 20) })}
+              start={() => setSetup({ mode: 'exam', ids: sample(data.ids, 20) })}
             />
           ) : page === 'topics' ? (
-            <Topics origin={topicReturn} t={t} profile={p} start={start} />
+            <Topics
+              key={preferenceKey}
+              preferenceKey={preferenceKey}
+              origin={topicReturn}
+              t={t}
+              profile={p}
+              start={start}
+            />
           ) : page === 'autodrome' ? (
             <Autodrome t={t} />
           ) : page === 'tickets' ? (
@@ -422,7 +444,7 @@ function App({ learner }: { learner: Learner }) {
               origin={ticketReturn}
               tickets={data.tickets}
               profile={p}
-              start={start}
+              start={setSetup}
               resetTickets={() => {
                 setTicketReturn(undefined)
                 change({ ticketResults: {} })
@@ -477,6 +499,22 @@ function App({ learner }: { learner: Learner }) {
           })}
         </nav>
       </div>
+      {setup && data && (
+        <TestSetup
+          run={setup}
+          lang={p.lang}
+          t={t}
+          preferenceKey={preferenceKey}
+          close={() => setSetup(undefined)}
+          begin={(options, count) =>
+            start({
+              ...setup,
+              options,
+              ids: setup.mode === 'random' ? sample(data.ids, count) : setup.ids,
+            })
+          }
+        />
+      )}
       <dialog
         ref={dialog}
         aria-labelledby="dialogTitle"
@@ -493,20 +531,6 @@ function App({ learner }: { learner: Learner }) {
               <X />
             </button>
           </div>
-          {data && modal === 'random' && (
-            <>
-              <p>{t('choose')}</p>
-              {[10, 20, 50].map((n) => (
-                <button
-                  className="choice"
-                  key={n}
-                  onClick={() => start({ mode: 'random', ids: sample(data.ids, n) })}
-                >
-                  {quantity(n, t)}
-                </button>
-              ))}
-            </>
-          )}
           {!data && modal && <Loading key={loadAttempt} t={t} mode="list" retry={retryLoad} />}
           {data && (modal === 'profile' || modal === 'settings') && (
             <Preferences

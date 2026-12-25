@@ -5,6 +5,11 @@ import { mergeProfiles, importGuest } from '../src/merge.ts'
 import {
   emptyProfile,
   evaluatePractice,
+  explanationText,
+  durationMinutes,
+  orderedAnswers,
+  passingCount,
+  ticketStatus,
   latestPractice,
   mistakes,
   record,
@@ -29,6 +34,33 @@ assert.deepEqual(exam.mistakeIds, [2])
 assert.deepEqual(exam.daily.ids, [1, 2])
 assert.deepEqual(exam.latest, { 1: true, 2: false })
 const examRun = { mode: 'exam', ids: Array.from({ length: 20 }, (_, i) => i + 1) }
+const timed = { ...ticket, ids: examRun.ids, options: { timed: true, shuffleAnswers: true, language: 'ru' } }
+const failed = record(base, timed, { 1: true })
+assert.equal(failed.ticketResults[1].total, 20)
+assert.equal(ticketStatus(failed.ticketResults[1].score, failed.ticketResults[1].total), 'failed')
+assert.deepEqual(failed.latest, { 1: true })
+assert.deepEqual(failed.mistakeIds, [])
+assert.equal(passingCount(20), 18)
+assert.equal(passingCount(9), 9)
+assert.equal(durationMinutes(20), 25)
+assert.equal(durationMinutes(50), 63)
+assert.equal(ticketStatus(18, 20), 'passed')
+const question = { id: 1, answers: ['A', 'B', 'C', 'D'].map((text, id) => ({ id, text })), explanation: '' }
+assert.equal(orderedAnswers(question), question.answers)
+const shuffled = orderedAnswers(question, 12345)
+assert.deepEqual(shuffled, orderedAnswers(question, 12345))
+assert.notDeepEqual(shuffled, question.answers)
+assert.deepEqual(shuffled.map((a) => a.id).sort(), [0, 1, 2, 3])
+for (const text of ['Ответы 1 и 2 верны', 'Ikkinchi va uchinchi javoblar', 'Иккинчи ва учинчи жавоблар']) {
+  const linked = { ...question, answers: [...question.answers, { text }] }
+  assert.equal(orderedAnswers(linked, 12345), linked.answers)
+}
+for (const lang of ['ru', 'uz', 'uz-cyrl']) {
+  const numbered = JSON.parse(readFileSync('public/catalog/' + lang + '.json', 'utf8')).items[7292]
+  assert.equal(orderedAnswers(numbered, 12345), numbered.answers)
+  assert.ok(explanationText(numbered).endsWith(numbered.answers.find((a) => a.correct).text + '.'))
+  assert.ok(!explanationText(numbered).includes(': 2. '))
+}
 const early = record(base, examRun, { 1: true })
 assert.equal(early.attempts[0].total, 20)
 assert.equal(early.attempts[0].score, 1)
@@ -49,6 +81,10 @@ const topic = {
 }
 const bank = { ...topic, savedAt: 2, run: { mode: 'bank', fullBank: true, ids: ticket.ids } }
 const paused = savePractice(savePractice(base, topic), bank)
+const timedTopic = record(paused, { ...topic.run, options: timed.options }, { 1: false })
+assert.equal(timedTopic.latest[1], false)
+assert.deepEqual(timedTopic.topicDrafts, paused.topicDrafts)
+assert.equal(timedTopic.attempts[0].total, topic.run.ids.length)
 assert.equal(latestPractice(paused, ticket.ids), bank)
 assert.equal(latestPractice({ ...paused, lang: 'uz' }, ticket.ids), undefined)
 assert.equal(latestPractice(paused, [1, 3]), undefined)

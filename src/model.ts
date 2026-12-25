@@ -1,6 +1,7 @@
-import type { Language } from './catalog'
+import type { Language, Question } from './catalog'
 export type Mode = 'topics' | 'tickets' | 'random' | 'exam' | 'mistakes' | 'saved' | 'bank'
-export type Page = 'home' | 'lessons' | 'signs' | 'penalties' | 'progress' | 'autodrome' | Exclude<Mode, 'exam' | 'random'>
+export type Page =
+  'home' | 'lessons' | 'signs' | 'penalties' | 'progress' | 'autodrome' | Exclude<Mode, 'exam' | 'random'>
 export type TicketFilter = 'all' | 'fresh' | 'passed' | 'failed' | 'saved'
 export type TicketOrigin = {
   filter: TicketFilter
@@ -29,7 +30,9 @@ export type TopicOrigin = {
   scroll: number
 }
 export type TopicMode = 'next' | 'all' | 'random' | 'wrong' | 'unanswered'
+export type TestOptions = { language: Language; timed: boolean; shuffleAnswers: boolean }
 export type Run = {
+  options?: TestOptions
   fullBank?: boolean
   topicMode?: TopicMode
   topicOrigin?: TopicOrigin
@@ -41,6 +44,8 @@ export type Run = {
   origin?: TicketOrigin
 }
 export type Draft = {
+  seed?: number
+  elapsedMs?: number
   savedAt?: number
   run: Run
   lang: Language
@@ -70,6 +75,40 @@ export type Attempt = {
   at: number
 }
 export const passPercent = 90
+export const isTimed = (run: Run) => run.mode === 'exam' || run.options?.timed === true
+export const durationMinutes = (count: number) => Math.ceil((count * 25) / 20)
+export const passingCount = (count: number) => Math.ceil((count * passPercent) / 100)
+export const clockText = (seconds: number) =>
+  String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
+
+// Some choices refer to the other answers by position. Keep the whole set intact.
+const referencesOptions =
+  /ответ|вариант|вышеперечис|вышеуказ|перечислен|перв.{0,12}втор|javob|жавоб|variant|yuqorida|юқорида|sanab|санаб|barchasi|барчаси|hammasi|ҳаммаси|[fф][1-5]/i
+const numberedAnswer = /(ответ|жавоб|javob|вариант|variant)\s*[:№-]?\s*[1-5]\b/i
+export function explanationText(q: Question) {
+  // Imported explanations can number a choice differently from the catalog.
+  // Omit the number only when the full correct answer follows it.
+  return q.explanation.replace(/((?:ответ|жавоб|javob):\s*)[1-5]\.\s+(.+)$/i, (match, label, text) =>
+    q.answers.some((a) => a.correct && a.text === text.replace(/\.$/, '')) ? label + text : match,
+  )
+}
+export function orderedAnswers(q: Question, seed?: number) {
+  if (
+    seed === undefined ||
+    numberedAnswer.test(q.explanation) ||
+    q.answers.some((a) => referencesOptions.test(a.text))
+  )
+    return q.answers
+  // A per-question stream keeps keyboard and pointer order stable across review and reload.
+  let state = (seed ^ Math.imul(q.id, 0x9e3779b1)) >>> 0
+  const choices = [...q.answers]
+  for (let i = choices.length - 1; i > 0; i--) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    const j = Math.floor((state / 4294967296) * (i + 1))
+    ;[choices[i], choices[j]] = [choices[j], choices[i]]
+  }
+  return choices
+}
 export const ticketStatus = (score: number, total: number) =>
   score * 100 >= total * passPercent ? 'passed' : 'failed'
 export type Reading = { last?: number; done: number[]; positions: Record<number, number> }
@@ -173,7 +212,8 @@ function addDaily(p: Profile, entries: number[]) {
 }
 export function record(p: Profile, run: Run, answers: Record<number, boolean>): Profile {
   const entries = Object.keys(answers).map(Number)
-  const exam = run.mode === 'exam'
+  const exam = isTimed(run)
+  const savedPractice = !exam && (run.topicMode || run.fullBank)
   const partial = !exam && entries.length < run.ids.length
   const attempt = {
     mode: run.mode,
@@ -190,12 +230,12 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>): 
     // Practice answers are saved on selection. A resumed quiz can contain older
     // answers that the learner has since corrected in another practice mode.
     bankDrafts: run.fullBank ? { ...p.bankDrafts, [p.lang]: undefined } : p.bankDrafts,
-    latest: run.topicMode || run.fullBank ? p.latest : { ...p.latest, ...answers },
-    topicDrafts: run.topicMode ? otherSessions(p, run) : p.topicDrafts,
+    latest: savedPractice ? p.latest : { ...p.latest, ...answers },
+    topicDrafts: run.topicMode && !exam ? otherSessions(p, run) : p.topicDrafts,
     completed: p.completed + 1,
     ticketResults: run.ticket && !partial ? { ...p.ticketResults, [run.ticket]: attempt } : p.ticketResults,
     attempts: [attempt, ...p.attempts].slice(0, 100),
-    daily: run.topicMode || run.fullBank ? p.daily : addDaily(p, entries),
+    daily: savedPractice ? p.daily : addDaily(p, entries),
   }
 }
 export const mistakes = (p: Profile) => p.mistakeIds.filter((id) => p.latest[id] === false)

@@ -1,0 +1,188 @@
+dialog.setupDialog {
+  width: min(608px, 94vw);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.testSetup {
+  padding: 22px 26px 24px;
+  display: grid;
+  gap: 18px;
+}
+.testSetup h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.testFacts {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: -14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.testFacts svg {
+  width: 17px;
+}
+.testFacts svg + svg {
+  margin-left: 10px;
+}
+.testSetup fieldset {
+  min-width: 0;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+.testSetup legend {
+  padding: 0 0 9px;
+  font-size: 15px;
+  font-weight: 750;
+}
+.testSegments,
+.testModes {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.testSegments {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.testSetup button[aria-pressed] {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.testSetup button[aria-pressed]:hover {
+  border-color: var(--accent);
+}
+.testSetup button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--wash);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.testModes button {
+  padding: 14px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  gap: 7px;
+}
+.testModes strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.testModes strong svg + svg {
+  margin-left: auto;
+}
+.testModes span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.testSetup .answerSwitch {
+  min-height: 44px;
+  font-size: 14px;
+}
+.answerSwitch svg {
+  color: var(--muted);
+}
+.answerSwitch i {
+  flex: none;
+  margin-left: auto;
+  width: 42px;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--muted);
+}
+.answerSwitch i::after {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.answerSwitch[aria-checked='true'] i {
+  background: var(--accent);
+}
+.answerSwitch[aria-checked='true'] i::after {
+  margin-left: auto;
+}
+.testRules,
+.quizDialog .earlyFail {
+  font-size: 14px;
+  line-height: 1.55;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--bg);
+}
+.quizDialog .earlyFail {
+  color: var(--red);
+  background: var(--rose);
+}
+.setupActions {
+  display: flex;
+  justify-content: end;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.setupActions .primary svg {
+  width: 17px;
+}
+.topicSetup {
+  padding-inline: 24px;
+}
+.topicSetup summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding-block: 12px;
+  color: var(--accent);
+  border-bottom: 1px solid var(--line);
+}
+.topicSetup .testSetup {
+  max-width: 690px;
+  padding: 16px 0 0;
+}
+@media (max-width: 560px) {
+  .testSetup {
+    padding: 14px 16px 16px;
+    gap: 12px;
+  }
+  .testSetup h2 {
+    font-size: 20px;
+  }
+  .testModes {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .testModes button {
+    gap: 3px;
+    padding: 10px 12px;
+  }
+  .testSegments button[aria-pressed] {
+    font-size: clamp(12px, 3.4vw, 14px);
+  }
+  .setupActions {
+    padding-top: 12px;
+    flex-wrap: wrap;
+  }
+  .setupActions button {
+    font-size: 14px;
+    padding-inline: 12px;
+    flex: auto;
+  }
+  .topicSetup {
+    padding-inline: 14px;
+  }
+  .quizDialog .actions button {
+    width: 100%;
+  }
+}

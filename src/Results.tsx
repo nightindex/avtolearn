@@ -9,9 +9,21 @@ import {
   CircleCheck,
   CircleDashed,
   CircleX,
+  Clock3,
+  Check,
+  X,
 } from 'lucide-react'
 import groups from './topics.json'
-import { passPercent, ticketStatus, type Draft, type Page, type Profile, type Run } from './model'
+import {
+  clockText,
+  isTimed,
+  passingCount,
+  ticketStatus,
+  type Draft,
+  type Page,
+  type Profile,
+  type Run,
+} from './model'
 import type { Text } from './i18n'
 import './studyPages.css'
 
@@ -30,6 +42,7 @@ export function QuizResult({
   title,
   run,
   results,
+  elapsed,
   review,
   retry,
   exit,
@@ -39,11 +52,12 @@ export function QuizResult({
   title: string
   run: Run
   results: Record<number, boolean>
-  review: (ids?: number[]) => void
+  elapsed: number
+  review: (ids?: number[], at?: number) => void
   retry: () => void
   exit: () => void
 }) {
-  const exam = run.mode === 'exam'
+  const exam = isTimed(run)
   const answered = Object.keys(results).length
   const skipped = run.ids.length - answered
   const correct = Object.values(results).filter(Boolean).length
@@ -52,14 +66,15 @@ export function QuizResult({
   const verdict = ticketStatus(correct, total)
   const missed = run.ids.filter((id) => (exam ? results[id] !== true : results[id] === false))
   const focus = topicsToReview(new Set(missed))
-  const heading = exam
-    ? t(verdict === 'passed' ? 'examPassed' : 'examFailed')
-    : graded
-      ? t(verdict)
-      : t('result')
+  const heading =
+    run.mode === 'exam'
+      ? t(verdict === 'passed' ? 'examPassed' : 'examFailed')
+      : graded
+        ? t(verdict)
+        : t(run.ticket ? 'incompleteTicket' : 'result')
   return (
     <section lang={lang} className="panel result" aria-labelledby="resultTitle">
-      {!exam && <p>{title}</p>}
+      {run.mode !== 'exam' && <p>{title}</p>}
       <h1 id="resultTitle" tabIndex={-1} autoFocus>
         {graded && verdict === 'failed' ? (
           <CircleX className="negative" />
@@ -74,7 +89,7 @@ export function QuizResult({
       {graded && (
         <p>
           {t('passRequirement')
-            .replace('{min}', String(Math.ceil((total * passPercent) / 100)))
+            .replace('{min}', String(passingCount(total)))
             .replace('{total}', String(total))}
         </p>
       )}
@@ -91,8 +106,36 @@ export function QuizResult({
           <CircleDashed />
           {t('skipped')} <b>{skipped}</b>
         </span>
+        <span>
+          <Clock3 />
+          {t('elapsed')} <b>{clockText(elapsed)}</b>
+        </span>
       </div>
       {skipped > 0 && <p>{t(exam ? 'examScoring' : 'practiceScoring')}</p>}
+      <section className="resultMap" aria-labelledby="mapTitle">
+        <div className="between">
+          <h2 id="mapTitle">{t('questionMap')}</h2>
+          <span>{t('openAnswer')}</span>
+        </div>
+        <div className="mapNumbers">
+          {run.ids.map((id, i) => {
+            const status = results[id] === undefined ? 'skipped' : results[id] ? 'right' : 'wrong'
+            const label = [t('currentQuestion'), i + 1, t(status)].join(' ')
+            return (
+              <button
+                key={id}
+                data-status={status}
+                aria-label={label}
+                title={label}
+                onClick={() => review(undefined, i)}
+              >
+                {i + 1}
+                {status === 'right' ? <Check /> : status === 'wrong' ? <X /> : null}
+              </button>
+            )
+          })}
+        </div>
+      </section>
       {focus.length > 0 && (
         <div className="resultTopics">
           <h2>{t('refFocus')}</h2>
@@ -109,7 +152,7 @@ export function QuizResult({
           {t(missed.length ? 'reviewErrors' : 'review')} <ArrowRight />
         </button>
         <button className="soft" onClick={retry}>
-          {t(exam ? 'retryExam' : 'retry')}
+          {t(run.mode === 'exam' ? 'retryExam' : 'retry')}
         </button>
       </div>
       <div className="resultLinks">

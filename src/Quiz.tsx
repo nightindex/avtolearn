@@ -23,7 +23,17 @@ import {
 } from 'lucide-react'
 import { read, media, type Bank, type Language } from './catalog'
 import { translate, languages } from './i18n'
-import { draft, type Draft, type Run } from './model'
+import {
+  clockText,
+  draft,
+  durationMinutes,
+  explanationText,
+  isTimed,
+  orderedAnswers,
+  passingCount,
+  type Draft,
+  type Run,
+} from './model'
 import { QuizResult } from './Results'
 
 function pageNumbers(count: number, current: number, slots: number): (number | null)[] {
@@ -110,9 +120,13 @@ export function Quiz({
   retry,
 }: Props) {
   const [resume] = useState(() => draft(lang, owner))
+  const exam = isTimed(run)
+  const [seed] = useState(() =>
+    resume ? resume.seed : run.options?.shuffleAnswers ? Math.floor(Math.random() * 4294967296) : undefined,
+  )
   const [contrast, setContrast] = useState(false)
   const [translated, setTranslated] = useState(resume?.translated ?? {})
-  const [requested, setRequested] = useState(resume?.examLang ?? lang)
+  const [requested, setRequested] = useState(resume?.examLang ?? run.options?.language ?? lang)
   const [current, setCurrent] = useState({ lang, bank })
   const [languageError, setLanguageError] = useState(false)
   const pending = requested !== current.lang
@@ -140,7 +154,10 @@ export function Quiz({
   const [answers, setAnswers] = useState<Record<number, number>>(resume?.answers ?? {})
   const [stage, setStage] = useState<'quiz' | 'result' | 'review'>('quiz')
   const [reviewIds, setReviewIds] = useState<number[]>()
-  const [until] = useState(() => resume?.until ?? Date.now() + 25 * 60000)
+  const duration = durationMinutes(run.ids.length) * 60000
+  const [until] = useState(() => resume?.until ?? Date.now() + duration)
+  const [started] = useState(() => (exam ? until - duration : Date.now() - (resume?.elapsedMs ?? 0)))
+  const [elapsed, setElapsed] = useState(0)
   const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((until - Date.now()) / 1000)))
   const [overlay, setOverlay] = useState<
     'leave' | 'image' | 'submitExam' | 'examTools' | 'lang' | 'bank' | null
@@ -198,9 +215,9 @@ export function Quiz({
     }
   }, [overlay])
   const finished = useRef(false)
-  useEffect(() => {
-    if (stage !== 'quiz') return
-    const avtoDraft = {
+  const elapsedMs = () => Math.max(0, (exam ? Math.min(until, Date.now()) : Date.now()) - started)
+  function snapshot(): Draft {
+    return {
       run,
       lang,
       answers,
@@ -208,16 +225,33 @@ export function Quiz({
       examLang: requested,
       index,
       until,
+      seed,
+      elapsedMs: elapsedMs(),
       savedAt: Date.now(),
     }
-    history.replaceState({ avtoDraft, learner: owner }, '')
-    if (run.topicMode || run.fullBank) onSavePractice(avtoDraft)
+  }
+  const canResume = !exam && !!(run.topicMode || run.fullBank)
+  function leave() {
+    if (canResume) onSavePractice(snapshot())
+    onExit()
+  }
+  useEffect(() => {
+    if (stage !== 'quiz') return
+    function save() {
+      if (finished.current) return
+      const avtoDraft = snapshot()
+      history.replaceState({ avtoDraft, learner: owner }, '')
+      if (canResume) onSavePractice(avtoDraft)
+    }
+    save()
+    window.addEventListener('pagehide', save)
+    return () => window.removeEventListener('pagehide', save)
   }, [run, lang, answers, index, until, stage, translated, requested, onSavePractice, owner])
-  const exam = run.mode === 'exam'
   const lookup = (source: Bank, id: number) => source.exceptions[run.ticket + ':' + id] ?? source.items[id]
   const ids = stage === 'review' && reviewIds ? reviewIds : run.ids
   const questions = ids.map((id) => lookup(current.bank, id))
   const q = questions[index]
+  const choices = orderedAnswers(q, seed)
   const picked = answers[q.id]
   const reveal = stage === 'review' || (!exam && picked !== undefined)
   const answerLang = translated[q.id]?.lang ?? lang
@@ -232,9 +266,11 @@ export function Quiz({
         translated[item.id]?.correct ??
         lookup(bank, item.id).answers.some((a) => a.id === answers[item.id] && a.correct)
   const answered = Object.keys(results).length
+  const earlyFail = exam && answered < passingCount(run.ids.length)
   function finish() {
     if (finished.current) return
     finished.current = true
+    setElapsed(Math.floor(elapsedMs() / 1000))
     setOverlay(null)
     onFinish(results)
     setStage('result')
@@ -293,7 +329,7 @@ export function Quiz({
         e.ctrlKey
       )
         return
-      const option = q.answers[Number(e.key) - 1]
+      const option = choices[Number(e.key) - 1]
       if (option) pick(option.id)
       if (e.key === 'ArrowRight') advance()
       if (e.key === 'ArrowLeft' && index > 0) move(index - 1)
@@ -329,9 +365,10 @@ export function Quiz({
         title={title}
         run={run}
         results={results}
-        review={(ids) => {
+        elapsed={elapsed}
+        review={(ids, at = 0) => {
           setReviewIds(ids)
-          move(0)
+          move(at)
           setStage('review')
         }}
         retry={retry}
@@ -355,7 +392,7 @@ export function Quiz({
         {exam && stage === 'quiz' && (
           <strong className="examClock ts-title" data-urgent={seconds <= 120} title={t('remaining')}>
             <Clock3 />
-            {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}
+            {clockText(seconds)}
           </strong>
         )}
         <div className="examTools">
@@ -478,7 +515,7 @@ export function Quiz({
             </div>
           )}
           <div className="answers">
-            {q.answers.map((a, i) => {
+            {choices.map((a, i) => {
               const active = !foreign && a.id === picked
               return (
                 <button
@@ -506,7 +543,7 @@ export function Quiz({
             {q.explanation && (
               <p>
                 <b>{t('explain')}</b>
-                {q.explanation}
+                {explanationText(q)}
               </p>
             )}
             {q.video && (
@@ -696,13 +733,28 @@ export function Quiz({
                     ' ' +
                     (questions.length - answered)}
               </p>
-              {overlay === 'submitExam' && !complete && <p>{t(exam ? 'examScoring' : 'practiceScoring')}</p>}
+              {overlay === 'submitExam' && !complete && (
+                <p className={earlyFail ? 'earlyFail' : undefined}>
+                  {earlyFail
+                    ? t('earlyFail')
+                        .replace('{min}', String(passingCount(run.ids.length)))
+                        .replace('{total}', String(run.ids.length))
+                    : t(exam ? 'examScoring' : 'practiceScoring')}
+                </p>
+              )}
               <div className="actions">
-                <button autoFocus className="soft" onClick={() => dialog.current?.close()}>
+                <button
+                  autoFocus
+                  className={overlay === 'submitExam' && !complete ? 'primary' : 'soft'}
+                  onClick={() => dialog.current?.close()}
+                >
                   {t('resume')}
                 </button>
-                <button className="primary" onClick={overlay === 'leave' ? onExit : finish}>
-                  {t(overlay === 'leave' ? 'exit' : 'finish')}
+                <button
+                  className={overlay === 'submitExam' && !complete ? 'soft' : 'primary'}
+                  onClick={overlay === 'leave' ? leave : finish}
+                >
+                  {t(overlay === 'leave' ? 'exit' : earlyFail ? 'finishAnyway' : 'finish')}
                 </button>
               </div>
             </div>
