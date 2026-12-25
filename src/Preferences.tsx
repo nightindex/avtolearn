@@ -39,10 +39,12 @@ export function AccountTools({
   learner,
   edit,
   progress,
+  signIn,
 }: Props & {
   learner: Learner
   edit: (section: 'settings' | 'profile') => void
   progress: () => void
+  signIn: () => void
 }) {
   const email = learner.user?.email
   const name = p.name || email?.split('@')[0] || ''
@@ -144,7 +146,7 @@ export function AccountTools({
                 <button
                   onClick={() => {
                     close()
-                    location.hash = '/login'
+                    signIn()
                   }}
                 >
                   <LogIn />

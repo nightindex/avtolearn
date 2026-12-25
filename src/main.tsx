@@ -65,8 +65,14 @@ const nav = {
 }
 const pages = Object.keys(nav) as Page[]
 
-const atLogin = () => !location.hash || location.hash === '#/login'
-const currentPage = () => pages.find((v) => location.hash === '#/' + v) ?? 'home'
+function migrateBookmark() {
+  const legacy = location.hash.slice(1)
+  if (legacy === '/login' || pages.some((page) => legacy === '/' + page))
+    history.replaceState(history.state, '', legacy + location.search)
+}
+migrateBookmark()
+const atLogin = () => location.pathname === '/' || location.pathname === '/login'
+const currentPage = () => pages.find((v) => location.pathname === '/' + v) ?? 'home'
 
 function App({ learner }: { learner: Learner }) {
   const { p, status } = useSyncExternalStore(learner.subscribe, learner.snapshot)
@@ -146,20 +152,26 @@ function App({ learner }: { learner: Learner }) {
       active = false
     }
   }, [p.lang, login, loadAttempt])
+  const route = useCallback(() => {
+    migrateBookmark()
+    if (owner && atLogin()) history.replaceState(null, '', '/home')
+    setModal(null)
+    setLogin(!owner && atLogin())
+    setTopicReturn(undefined)
+    setListReturn(undefined)
+    setTicketReturn(undefined)
+    setPage(currentPage())
+    setDrawer(false)
+    setGroup(0)
+    setRun(draft(p.lang, owner)?.run)
+    setAttempt((a) => a + 1)
+    window.scrollTo(0, 0)
+  }, [owner, p.lang])
+  function switchAccess(path: '/login' | '/home') {
+    history.pushState(null, '', path)
+    route()
+  }
   useEffect(() => {
-    function route() {
-      setModal(null)
-      setLogin(!owner && atLogin())
-      setTopicReturn(undefined)
-      setListReturn(undefined)
-      setTicketReturn(undefined)
-      setPage(currentPage())
-      setDrawer(false)
-      setGroup(0)
-      setRun(draft(p.lang, owner)?.run)
-      setAttempt((a) => a + 1)
-      window.scrollTo(0, 0)
-    }
     function esc(e: KeyboardEvent) {
       if (e.key === 'Escape') setDrawer(false)
     }
@@ -169,12 +181,12 @@ function App({ learner }: { learner: Learner }) {
       window.removeEventListener('popstate', route)
       window.removeEventListener('keydown', esc)
     }
-  }, [p.lang])
+  }, [route])
   function go(next: Page, id = 0) {
     setTopicReturn(undefined)
     setListReturn(undefined)
     setTicketReturn(undefined)
-    if (next !== page) history.pushState(null, '', '#/' + next)
+    if (next !== page) history.pushState(null, '', '/' + next)
     setGroup(id)
     setPage(next)
     setDrawer(false)
@@ -199,9 +211,7 @@ function App({ learner }: { learner: Learner }) {
         dark={p.dark}
         onLanguage={(lang) => change({ lang })}
         onTheme={() => change({ dark: !p.dark })}
-        enter={() => {
-          location.hash = '/home'
-        }}
+        enter={() => switchAccess('/home')}
       />
     )
   if (error)
@@ -359,6 +369,7 @@ function App({ learner }: { learner: Learner }) {
             change={change}
             edit={setModal}
             progress={() => go('progress')}
+            signIn={() => switchAccess('/login')}
           />
         </header>
         <main key={page} className={data && bank ? 'pageReady' : undefined}>

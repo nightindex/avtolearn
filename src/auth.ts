@@ -22,7 +22,8 @@ export async function googleEnabled(signal: AbortSignal) {
   return (await response.json()).external?.google === true
 }
 
-const callback = location.origin + location.pathname
+// Keep the allowlisted Supabase callback at the root when signing in from /login.
+const callback = location.origin + '/'
 export type AuthRequest =
   | { action: 'login' | 'register'; email: string; password: string; lang: Language }
   | { action: 'reset'; email: string }
@@ -53,7 +54,7 @@ export async function authenticate(request: AuthRequest) {
   return data.session ? 'authenticated' : 'checkEmail'
 }
 
-// Consume the PKCE callback before mounting the hash router.
+// Consume the PKCE callback before choosing the initial page.
 export async function restore() {
   if (!supabase) return
   const params = new URLSearchParams(location.search)

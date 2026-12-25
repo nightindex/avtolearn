@@ -29,7 +29,7 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
         const subscription = supabase?.auth.onAuthStateChange((event, session) => {
           if (event === 'SIGNED_OUT') {
             clearDraft()
-            history.replaceState(null, '', location.pathname + '#/login')
+            history.replaceState(null, '', '/login')
             sessionStorage.removeItem('avtolearn.recovery')
             setRecovery(false)
           }
@@ -55,8 +55,8 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
     setLearner(undefined)
     setOffer(false)
     setInvalid(false)
-    if (user && (!location.hash || location.hash === '#/login'))
-      history.replaceState(null, '', location.pathname + '#/home')
+    if (location.pathname === '/' || (user && location.pathname === '/login'))
+      history.replaceState(history.state, '', (user ? '/home' : '/login') + location.search)
     openLearner(user ?? undefined)
       .then((store) => {
         if (!active) return
