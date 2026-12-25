@@ -33,6 +33,7 @@ import { sample, read, type Bank, type Catalog } from './catalog'
 import { translate, quantity } from './i18n'
 import {
   savePractice,
+  mistakes,
   type Draft,
   evaluatePractice,
   record,
@@ -85,6 +86,8 @@ function App({ learner }: { learner: Learner }) {
   const [attempt, setAttempt] = useState(0)
   const [modal, setModal] = useState<'profile' | 'random' | 'settings' | null>(null)
   const [drawer, setDrawer] = useState(false)
+  const sidebarTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(sidebarTimer.current), [])
   const narrow = p.collapsed ?? false
   const [data, setData] = useState<Catalog>()
   const [bank, setBank] = useState<Bank>()
@@ -243,7 +246,7 @@ function App({ learner }: { learner: Learner }) {
     return <Loading key={loadAttempt} t={t} mode="brand" retry={retryLoad} />
   if (data && bank && run && run.ids.every((id) => bank.items[id]))
     return (
-      <main className="focus">
+      <main className="focus" data-mode={run.mode}>
         {warning}
         <Quiz
           owner={owner}
@@ -279,7 +282,16 @@ function App({ learner }: { learner: Learner }) {
   return (
     <div className={`app ${drawer ? 'show' : ''} ${narrow ? 'narrow' : ''}`}>
       {drawer && <button className="scrim" aria-label={t('close')} onClick={() => setDrawer(false)} />}
-      <aside id="sidebar">
+      <aside
+        id="sidebar"
+        onScroll={({ currentTarget }) => {
+          currentTarget.dataset.scrolling = 'true'
+          window.clearTimeout(sidebarTimer.current)
+          sidebarTimer.current = window.setTimeout(() => {
+            delete currentTarget.dataset.scrolling
+          }, 700)
+        }}
+      >
         <button
           aria-label={'AvtoLearn · ' + t('home')}
           title={t('home')}
@@ -292,7 +304,7 @@ function App({ learner }: { learner: Learner }) {
         <nav aria-label={t('menu')}>
           {pages.map((key) => {
             const Icon = nav[key]
-            const count = key === 'mistakes' ? p.mistakeIds.length : key === 'saved' ? p.saved.length : 0
+            const count = key === 'mistakes' ? mistakes(p).length : key === 'saved' ? p.saved.length : 0
             const navText = t(key === 'topics' ? 'topicsNav' : key)
             const label = count ? navText + ' · ' + quantity(count, t) : navText
             return (
@@ -378,6 +390,7 @@ function App({ learner }: { learner: Learner }) {
             <Loading key={loadAttempt} t={t} mode={page === 'home' ? 'dashboard' : 'list'} retry={retryLoad} />
           ) : page === 'home' ? (
             <Home
+              resume={(draft) => start({ ...draft.run, listOrigin: undefined, topicOrigin: undefined }, draft)}
               editGoal={() => {
                 focusGoal.current = true
                 setModal('settings')

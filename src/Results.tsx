@@ -1,9 +1,130 @@
 import { useState } from 'react'
-import { ArrowRight, ChevronRight, ChartNoAxesCombined, Crosshair, ListChecks, History } from 'lucide-react'
+import {
+  ArrowRight,
+  ChevronRight,
+  ChartNoAxesCombined,
+  Crosshair,
+  ListChecks,
+  History,
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+} from 'lucide-react'
 import groups from './topics.json'
-import type { Draft, Page, Profile, Run } from './model'
+import { passPercent, ticketStatus, type Draft, type Page, type Profile, type Run } from './model'
 import type { Text } from './i18n'
 import './studyPages.css'
+
+const topics = { ...groups.topic_rules, ...groups.topic_safe, ...groups.topic_aid }
+function topicsToReview(missed: Set<number>) {
+  return (Object.keys(topics) as (keyof typeof topics)[])
+    .map((topic) => ({ topic, wrong: topics[topic].filter((id) => missed.has(id)) }))
+    .filter((item) => item.wrong.length)
+    .sort((a, b) => b.wrong.length - a.wrong.length)
+    .slice(0, 3)
+}
+
+export function QuizResult({
+  lang,
+  t,
+  title,
+  run,
+  results,
+  review,
+  retry,
+  exit,
+}: {
+  lang: Profile['lang']
+  t: Text
+  title: string
+  run: Run
+  results: Record<number, boolean>
+  review: (ids?: number[]) => void
+  retry: () => void
+  exit: () => void
+}) {
+  const exam = run.mode === 'exam'
+  const answered = Object.keys(results).length
+  const skipped = run.ids.length - answered
+  const correct = Object.values(results).filter(Boolean).length
+  const total = exam ? run.ids.length : answered
+  const graded = exam || (!!run.ticket && !skipped)
+  const verdict = ticketStatus(correct, total)
+  const missed = run.ids.filter((id) => (exam ? results[id] !== true : results[id] === false))
+  const focus = topicsToReview(new Set(missed))
+  const heading = exam
+    ? t(verdict === 'passed' ? 'examPassed' : 'examFailed')
+    : graded
+      ? t(verdict)
+      : t('result')
+  return (
+    <section lang={lang} className="panel result" aria-labelledby="resultTitle">
+      {!exam && <p>{title}</p>}
+      <h1 id="resultTitle" tabIndex={-1} autoFocus>
+        {graded && verdict === 'failed' ? (
+          <CircleX className="negative" />
+        ) : (
+          graded && <CircleCheck className="positive" />
+        )}
+        {heading}
+      </h1>
+      <div className="resultScore">
+        {correct} / {total} <span>· {Math.round((correct * 100) / total)}%</span>
+      </div>
+      {graded && (
+        <p>
+          {t('passRequirement')
+            .replace('{min}', String(Math.ceil((total * passPercent) / 100)))
+            .replace('{total}', String(total))}
+        </p>
+      )}
+      <div className="resultCounts">
+        <span>
+          <CircleCheck className="positive" />
+          {t('right')} <b>{correct}</b>
+        </span>
+        <span>
+          <CircleX className="negative" />
+          {t('wrong')} <b>{answered - correct}</b>
+        </span>
+        <span>
+          <CircleDashed />
+          {t('skipped')} <b>{skipped}</b>
+        </span>
+      </div>
+      {skipped > 0 && <p>{t(exam ? 'examScoring' : 'practiceScoring')}</p>}
+      {focus.length > 0 && (
+        <div className="resultTopics">
+          <h2>{t('refFocus')}</h2>
+          {focus.map(({ topic, wrong }) => (
+            <button key={topic} onClick={() => review(wrong)}>
+              {t(topic)} <b>{wrong.length}</b>
+              <ChevronRight />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="actions">
+        <button className="primary" onClick={() => review(missed.length ? missed : undefined)}>
+          {t(missed.length ? 'reviewErrors' : 'review')} <ArrowRight />
+        </button>
+        <button className="soft" onClick={retry}>
+          {t(exam ? 'retryExam' : 'retry')}
+        </button>
+      </div>
+      <div className="resultLinks">
+        {missed.length > 0 && (
+          <button className="text" onClick={() => review()}>
+            {t('review')}
+          </button>
+        )}
+        <button className="text" onClick={exit}>
+          {t('back')}
+        </button>
+      </div>
+    </section>
+  )
+}
 
 export function Results({
   p,
@@ -29,12 +150,7 @@ export function Results({
   const saved = p.bankDrafts?.[p.lang]
   const resume =
     saved?.run.ids.length === ids.length && saved.run.ids.every((id, i) => ids[i] === id) ? saved : undefined
-  const topics = { ...groups.topic_rules, ...groups.topic_aid, ...groups.topic_safe }
-  const focus = (Object.keys(topics) as (keyof typeof topics)[])
-    .map((topic) => ({ topic, wrong: topics[topic].filter((id) => p.latest[id] === false) }))
-    .filter((item) => item.wrong.length)
-    .sort((a, b) => b.wrong.length - a.wrong.length)
-    .slice(0, 3)
+  const focus = topicsToReview(new Set(latest.filter((id) => !p.latest[id])))
   const date = new Intl.DateTimeFormat(
     p.lang === 'ru' ? 'ru-RU' : p.lang === 'uz' ? 'uz-Latn-UZ' : 'uz-Cyrl-UZ',
     {
@@ -159,7 +275,10 @@ export function Results({
             <div className="resultLine" key={a.at}>
               <div>
                 <strong>{a.ticket ? t('ticket') + ' №' + a.ticket : t(a.topic ?? a.mode)}</strong>
-                <time>{date.format(a.at)}</time>
+                <time>
+                  {date.format(a.at)}
+                  {a.partial && ' · ' + t('partialPractice')}
+                </time>
               </div>
               <span>
                 {a.score} / {a.total}

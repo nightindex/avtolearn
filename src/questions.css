@@ -289,10 +289,8 @@
     background: var(--paper);
     justify-content: space-between;
     font-size: 13px;
-    padding: 0 9px;
-  }
-  .studyFilters button:first-child:nth-last-child(3) {
-    grid-column: 1/-1;
+    padding: 6px 9px;
+    overflow-wrap: anywhere;
   }
   .studyRows li {
     align-items: flex-start;

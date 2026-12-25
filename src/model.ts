@@ -41,6 +41,7 @@ export type Run = {
   origin?: TicketOrigin
 }
 export type Draft = {
+  savedAt?: number
   run: Run
   lang: Language
   examLang?: Language
@@ -60,6 +61,7 @@ export function clearDraft() {
   if (history.state?.avtoDraft) history.replaceState(null, '')
 }
 export type Attempt = {
+  partial?: boolean
   topic?: Run['topic']
   mode: Mode
   ticket?: number
@@ -101,7 +103,7 @@ export function initial(): Profile {
       if (!profile.ticketResults) {
         profile.ticketResults = {}
         for (const a of profile.attempts) {
-          if (a.ticket) profile.ticketResults[a.ticket] ??= a
+          if (a.ticket && !a.partial) profile.ticketResults[a.ticket] ??= a
         }
       }
       // Only migrate once. An empty list may be an intentional reset.
@@ -151,18 +153,37 @@ export function savePractice(p: Profile, value: Draft): Profile {
   if (!value.run.topicMode || (!value.index && !Object.keys(value.answers).length)) return p
   return { ...p, topicDrafts: [value, ...otherSessions(p, value.run)] }
 }
+export function latestPractice(p: Profile, catalog: number[]) {
+  const known = new Set(catalog)
+  return [...(p.topicDrafts ?? []), p.bankDrafts?.[p.lang]]
+    .filter((d): d is Draft => {
+      if (!d || d.lang !== p.lang || d.run.ids[d.index] === undefined) return false
+      const { ids, mode, fullBank, topic, topicMode } = d.run
+      const answered = Object.keys(d.answers).length
+      if ((!answered && !d.index) || answered === ids.length) return false
+      if (mode === 'bank' && fullBank)
+        return ids.length === catalog.length && ids.every((id, i) => catalog[i] === id)
+      return mode === 'topics' && !!topic && !!topicMode && ids.every((id) => known.has(id))
+    })
+    .sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))[0]
+}
+function addDaily(p: Profile, entries: number[]) {
+  const date = day()
+  return { date, ids: [...new Set([...(p.daily.date === date ? p.daily.ids : []), ...entries])] }
+}
 export function record(p: Profile, run: Run, answers: Record<number, boolean>): Profile {
   const entries = Object.keys(answers).map(Number)
+  const exam = run.mode === 'exam'
+  const partial = !exam && entries.length < run.ids.length
   const attempt = {
     mode: run.mode,
     topic: run.topic,
     ticket: run.ticket,
     score: Object.values(answers).filter(Boolean).length,
-    total: run.ids.length,
+    total: exam ? run.ids.length : entries.length,
+    partial,
     at: Date.now(),
   }
-  const today = day()
-  const ids = Array.from(new Set([...(today === p.daily.date ? p.daily.ids : []), ...entries]))
   return {
     ...p,
     mistakeIds: [...new Set([...p.mistakeIds, ...entries.filter((id) => answers[id] === false)])],
@@ -172,16 +193,17 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>): 
     latest: run.topicMode || run.fullBank ? p.latest : { ...p.latest, ...answers },
     topicDrafts: run.topicMode ? otherSessions(p, run) : p.topicDrafts,
     completed: p.completed + 1,
-    ticketResults: run.ticket ? { ...p.ticketResults, [run.ticket]: attempt } : p.ticketResults,
+    ticketResults: run.ticket && !partial ? { ...p.ticketResults, [run.ticket]: attempt } : p.ticketResults,
     attempts: [attempt, ...p.attempts].slice(0, 100),
-    daily: { date: today, ids },
+    daily: run.topicMode || run.fullBank ? p.daily : addDaily(p, entries),
   }
 }
-export const mistakes = (p: Profile) => p.mistakeIds
+export const mistakes = (p: Profile) => p.mistakeIds.filter((id) => p.latest[id] === false)
 export function evaluatePractice(p: Profile, id: number, correct: boolean): Profile {
   return {
     ...p,
     latest: { ...p.latest, [id]: correct },
+    daily: addDaily(p, [id]),
     mistakeIds: correct || p.mistakeIds.includes(id) ? p.mistakeIds : [...p.mistakeIds, id],
   }
 }

@@ -45,8 +45,8 @@ import './topics.css'
 
 const sections = [
   ['topic_rules', 'topicRulesTab'],
-  ['topic_aid', 'topicAidTab'],
   ['topic_safe', 'topicSafeTab'],
+  ['topic_aid', 'topicAidTab'],
 ] as const
 const symbols = {
   topic_firstAid: Ambulance,

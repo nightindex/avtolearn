@@ -38,7 +38,10 @@ export function QuestionList({
 }: Props) {
   const review = page === 'mistakes'
   const [query, setQuery] = useState(origin?.query ?? '')
-  const [filter, setFilter] = useState<ListFilter>(origin?.filter ?? 'all')
+  const defaultFilter = review ? 'wrong' : 'all'
+  const [filter, setFilter] = useState<ListFilter>(
+    review && origin?.filter !== 'right' ? 'wrong' : (origin?.filter ?? defaultFilter),
+  )
   const [limit, setLimit] = useState(origin?.limit ?? batch)
   const root = useRef<HTMLElement>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -65,17 +68,16 @@ export function QuestionList({
   const counts = { all: matches.length, right: 0, wrong: 0, fresh: 0 }
   for (const id of matches) counts[status(id)]++
   const list = matches.filter((id) => filter === 'all' || status(id) === filter)
-  const filters: ListFilter[] = review ? ['all', 'wrong', 'right'] : ['all', 'fresh', 'right', 'wrong']
+  const filters: ListFilter[] = review ? ['wrong', 'right'] : ['all', 'fresh', 'right', 'wrong']
   const labels = {
     all: t('allTickets'),
     fresh: t('untouched'),
-    right: t(review ? 'fixedAnswers' : 'right'),
+    right: t(review ? 'corrected' : 'right'),
     wrong: t(review ? 'needsWork' : 'wrong'),
   }
   const done = ids.filter((id) => (review ? status(id) === 'right' : status(id) !== 'fresh')).length
   const percent = done === ids.length ? 100 : Math.min(99, Math.round((done * 100) / ids.length))
-  const priority = review && filter === 'all' && counts.wrong > 0
-  const practice = priority ? list.filter((id) => status(id) === 'wrong') : list
+  const emptyGroup = review && !term && !list.length
 
   useLayoutEffect(() => {
     if (!origin || !root.current) return
@@ -85,7 +87,11 @@ export function QuestionList({
         ? (root.current.querySelector<HTMLButtonElement>('[data-question="' + origin.anchor + '"]') ??
           rows[Math.min(origin.position, rows.length - 1)])
         : root.current.querySelector<HTMLButtonElement>('.studyStart:enabled')
-    const focus = target ?? search.current ?? root.current
+    const focus =
+      target ??
+      root.current.querySelector<HTMLButtonElement>('.studyNone button') ??
+      search.current ??
+      root.current
     focus.focus({ preventScroll: true })
     if (target && origin.anchor !== undefined)
       window.scrollBy(0, target.getBoundingClientRect().top - origin.scroll)
@@ -106,7 +112,7 @@ export function QuestionList({
   }
   function clear() {
     setQuery('')
-    setFilter('all')
+    setFilter(defaultFilter)
     setLimit(batch)
     window.scrollTo(0, 0)
   }
@@ -145,53 +151,46 @@ export function QuestionList({
           </div>
           <progress aria-label={t(review ? 'fixedAnswers' : 'done')} max={ids.length} value={done} />
         </div>
-        <div className="studyActions">
-          {priority && counts.right > 0 && (
-            <button className="text" onClick={() => launch(list)}>
-              {t(list.length > 20 ? 'mixedStudy' : 'practiceAll')} · {Math.min(list.length, 20)}
-            </button>
-          )}
-          {page === 'bank' ? (
-            <>
-              <button className="text bankQuick" disabled={!practice.length} onClick={() => launch(practice)}>
-                {t(term || filter !== 'all' ? 'bankSelection' : 'random')} · {Math.min(practice.length, 20)}
+        {!emptyGroup && (
+          <div className="studyActions">
+            {page === 'bank' ? (
+              <>
+                <button className="text bankQuick" disabled={!list.length} onClick={() => launch(list)}>
+                  {t(term || filter !== 'all' ? 'bankSelection' : 'random')} · {Math.min(list.length, 20)}
+                </button>
+                <button
+                  className="primary studyStart bankStart"
+                  onClick={() =>
+                    start(
+                      {
+                        mode: 'bank',
+                        fullBank: true,
+                        ids,
+                        listOrigin: { query, filter, limit, position: 0, scroll: window.scrollY },
+                      },
+                      resume,
+                    )
+                  }
+                >
+                  <span>
+                    {t(resume ? 'bankResume' : 'bankStart')}
+                    <small>
+                      {resume
+                        ? t('currentQuestion') + ' ' + (resume.index + 1) + ' / ' + ids.length
+                        : quantity(ids.length, t)}
+                    </small>
+                  </span>
+                  <ArrowRight />
+                </button>
+              </>
+            ) : (
+              <button className="primary studyStart" disabled={!list.length} onClick={() => launch(list)}>
+                {t(review && filter === 'wrong' ? 'reviewWrong' : 'startStudy')}{' '}
+                {list.length > 0 && '· ' + Math.min(list.length, 20)} <ArrowRight />
               </button>
-              <button
-                className="primary studyStart bankStart"
-                onClick={() =>
-                  start(
-                    {
-                      mode: 'bank',
-                      fullBank: true,
-                      ids,
-                      listOrigin: { query, filter, limit, position: 0, scroll: window.scrollY },
-                    },
-                    resume,
-                  )
-                }
-              >
-                <span>
-                  {t(resume ? 'bankResume' : 'bankStart')}
-                  <small>
-                    {resume
-                      ? t('currentQuestion') + ' ' + (resume.index + 1) + ' / ' + ids.length
-                      : quantity(ids.length, t)}
-                  </small>
-                </span>
-                <ArrowRight />
-              </button>
-            </>
-          ) : (
-            <button
-              className="primary studyStart"
-              disabled={!practice.length}
-              onClick={() => launch(practice)}
-            >
-              {t(review && (priority || filter === 'wrong') ? 'reviewWrong' : 'startStudy')}{' '}
-              {practice.length > 0 && '· ' + Math.min(practice.length, 20)} <ArrowRight />
-            </button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
       {review && (
         <div className="mistakeTools">
@@ -240,7 +239,14 @@ export function QuestionList({
           ))}
         </div>
       </div>
-      {!list.length ? (
+      {emptyGroup ? (
+        <div className="studyNone">
+          <p role="status">{t(filter === 'wrong' ? 'allCorrected' : 'noCorrections')}</p>
+          <button className="text" onClick={() => setFilter(filter === 'wrong' ? 'right' : 'wrong')}>
+            {filter === 'wrong' ? labels.right : labels.wrong} <ArrowRight />
+          </button>
+        </div>
+      ) : !list.length ? (
         <div className="studyNone">
           <p role="status">{t('empty')}</p>
           <button
@@ -278,7 +284,7 @@ export function QuestionList({
                   <span className="studyTitle">{q.title}</span>
                   <span className="studyState" data-state={state}>
                     <Icon />
-                    {state === 'fresh' ? t('fresh') : labels[state]}
+                    {state === 'fresh' ? t('fresh') : t(state)}
                   </span>
                 </button>
                 <button

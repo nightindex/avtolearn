@@ -16,7 +16,7 @@ import {
   Flag,
 } from 'lucide-react'
 import { SignGroups } from './Library'
-import { day, mistakes, type Profile, type Page } from './model'
+import { day, latestPractice, mistakes, type Draft, type Profile, type Page } from './model'
 import { quantity, type Text } from './i18n'
 import type { Catalog } from './catalog'
 
@@ -28,8 +28,12 @@ type Props = {
   editGoal: () => void
   exam: () => void
   random: () => void
+  resume: (draft: Draft) => void
 }
-export function Home({ t, data, p, go, exam, random, editGoal }: Props) {
+export function Home({ t, data, p, go, exam, random, editGoal, resume }: Props) {
+  const paused = latestPractice(p, data.ids)
+  const answered = paused ? Object.keys(paused.answers).length : 0
+  const percent = paused ? Math.min(99, Math.round((100 * answered) / paused.run.ids.length)) : 0
   const today = p.daily.date === day() ? p.daily.ids.length : 0
   const dates = Array.from({ length: 7 }, (_, i) => {
     const date = new Date()
@@ -111,6 +115,24 @@ export function Home({ t, data, p, go, exam, random, editGoal }: Props) {
         <progress max={p.goal} value={Math.min(today, p.goal)} aria-label={t('target')} />
       </button>
       <section className="practice">
+        {paused && (
+          <div className="resumePractice">
+            <div>
+              <h2>{t('continueStudy')}</h2>
+              <strong>{t(paused.run.topic ?? 'bank')}</strong>
+              <div className="between">
+                <span>
+                  {t('currentQuestion')} {paused.index + 1} / {paused.run.ids.length}
+                </span>
+                <b>{answered && !percent ? '<1' : percent}%</b>
+              </div>
+              <progress value={answered} max={paused.run.ids.length} aria-label={t('answered')} />
+            </div>
+            <button className="primary" onClick={() => resume(paused)}>
+              {t('resume')} <ArrowRight />
+            </button>
+          </div>
+        )}
         <h2>{t('practice')}</h2>
         <div className="modes">
           {modes.map((m) => (

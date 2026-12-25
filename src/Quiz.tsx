@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, type ReactNode } from 'react'
 import { InlineLoader } from './Loading'
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   Moon,
   LogOut,
   CheckCheck,
+  Grid3X3,
   ZoomIn,
   ZoomOut,
   X,
@@ -22,7 +23,60 @@ import {
 } from 'lucide-react'
 import { read, media, type Bank, type Language } from './catalog'
 import { translate, languages } from './i18n'
-import { ticketStatus, draft, type Draft, type Run } from './model'
+import { draft, type Draft, type Run } from './model'
+import { QuizResult } from './Results'
+
+function pageNumbers(count: number, current: number, slots: number): (number | null)[] {
+  const range = (start: number, size: number) => Array.from({ length: size }, (_, i) => start + i)
+  if (count <= slots) return range(0, count)
+  if (slots < 7) {
+    const start = Math.max(0, Math.min(current - Math.floor(slots / 2), count - slots))
+    return range(start, slots)
+  }
+  const middle = slots - 4
+  const start = current - Math.floor(middle / 2)
+  if (start <= 1) return [...range(0, slots - 2), null, count - 1]
+  if (start + middle >= count - 1) return [0, null, ...range(count - slots + 2, slots - 2)]
+  return [0, null, ...range(start, middle), null, count - 1]
+}
+
+function QuestionStrip({
+  count,
+  index,
+  label,
+  renderNumber,
+}: {
+  count: number
+  index: number
+  label: string
+  renderNumber: (i: number) => ReactNode
+}) {
+  const strip = useRef<HTMLDivElement>(null)
+  const [slots, setSlots] = useState(0)
+  useEffect(() => {
+    const row = strip.current!
+    const observer = new ResizeObserver(([entry]) => {
+      const gap = parseFloat(getComputedStyle(row).columnGap)
+      const width = count > 999 ? 46 : count > 99 ? 40 : 34
+      setSlots(Math.floor((entry.contentRect.width + gap) / (width + gap)))
+    })
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [count])
+  return (
+    <div className="navigator" ref={strip} role="group" aria-label={label}>
+      {pageNumbers(count, index, slots).map((i, key) =>
+        i === null ? (
+          <span aria-hidden="true" key={'gap' + key}>
+            …
+          </span>
+        ) : (
+          renderNumber(i)
+        ),
+      )}
+    </div>
+  )
+}
 
 type Props = {
   owner?: string
@@ -85,9 +139,12 @@ export function Quiz({
   const [index, setIndex] = useState(resume?.index ?? 0)
   const [answers, setAnswers] = useState<Record<number, number>>(resume?.answers ?? {})
   const [stage, setStage] = useState<'quiz' | 'result' | 'review'>('quiz')
+  const [reviewIds, setReviewIds] = useState<number[]>()
   const [until] = useState(() => resume?.until ?? Date.now() + 25 * 60000)
   const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((until - Date.now()) / 1000)))
-  const [overlay, setOverlay] = useState<'leave' | 'image' | 'submitExam' | 'examTools' | 'lang' | null>(null)
+  const [overlay, setOverlay] = useState<
+    'leave' | 'image' | 'submitExam' | 'examTools' | 'lang' | 'bank' | null
+  >(null)
   const [size, setSize] = useState(() => {
     try {
       return localStorage.getItem('avtolearn.quiz.large') === 'true'
@@ -134,17 +191,32 @@ export function Quiz({
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (overlay) dialog.current?.showModal()
+    if (overlay === 'bank') {
+      const active = dialog.current?.querySelector<HTMLButtonElement>('[aria-current]')
+      active?.focus()
+      active?.scrollIntoView({ block: 'center' })
+    }
   }, [overlay])
   const finished = useRef(false)
   useEffect(() => {
     if (stage !== 'quiz') return
-    const avtoDraft = { run, lang, answers, translated, examLang: requested, index, until }
+    const avtoDraft = {
+      run,
+      lang,
+      answers,
+      translated,
+      examLang: requested,
+      index,
+      until,
+      savedAt: Date.now(),
+    }
     history.replaceState({ avtoDraft, learner: owner }, '')
     if (run.topicMode || run.fullBank) onSavePractice(avtoDraft)
   }, [run, lang, answers, index, until, stage, translated, requested, onSavePractice, owner])
   const exam = run.mode === 'exam'
   const lookup = (source: Bank, id: number) => source.exceptions[run.ticket + ':' + id] ?? source.items[id]
-  const questions = run.ids.map((id) => lookup(current.bank, id))
+  const ids = stage === 'review' && reviewIds ? reviewIds : run.ids
+  const questions = ids.map((id) => lookup(current.bank, id))
   const q = questions[index]
   const picked = answers[q.id]
   const reveal = stage === 'review' || (!exam && picked !== undefined)
@@ -159,7 +231,6 @@ export function Quiz({
       results[item.id] =
         translated[item.id]?.correct ??
         lookup(bank, item.id).answers.some((a) => a.id === answers[item.id] && a.correct)
-  const correct = Object.values(results).filter(Boolean).length
   const answered = Object.keys(results).length
   function finish() {
     if (finished.current) return
@@ -195,21 +266,20 @@ export function Quiz({
   }
   const complete = answered === questions.length
   const last = index === questions.length - 1
-  const finishing = stage === 'review' ? last : complete && (exam || last)
   const missingIndex = questions.findIndex((item) => answers[item.id] === undefined)
+  const finishing = stage === 'review' ? last : complete || (last && missingIndex === index)
   const nextLabel = finishing
     ? 'finish'
     : last && missingIndex !== index
       ? 'missing'
-      : exam && !reveal && picked === undefined && !last
+      : !reveal && picked === undefined
         ? 'skip'
         : 'next'
   function advance() {
-    if (exam && stage === 'quiz' && complete) return setOverlay('submitExam')
-    if (index < questions.length - 1) move(index + 1)
-    else if (stage === 'review') setStage('result')
-    else if (!complete) move(missingIndex)
-    else finish()
+    if (finishing) {
+      if (stage === 'review') setStage('result')
+      else if (answered) setOverlay('submitExam')
+    } else move(last ? missingIndex : index + 1)
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -225,74 +295,48 @@ export function Quiz({
         return
       const option = q.answers[Number(e.key) - 1]
       if (option) pick(option.id)
-      if (e.key === 'ArrowRight' && (picked !== undefined || (exam && (!last || missingIndex !== index))))
-        advance()
+      if (e.key === 'ArrowRight') advance()
       if (e.key === 'ArrowLeft' && index > 0) move(index - 1)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const numbers = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const strip = numbers.current
-    const current = strip?.children[index]
-    if (!strip || !current) return
-    function fit(row: HTMLDivElement, active: Element, usable: number) {
-      // Fit whole buttons between the two navigation controls, including the focus outlines.
-      const css = getComputedStyle(row)
-      const gap = parseFloat(css.columnGap)
-      const visible = Math.max(1, Math.min(row.children.length, Math.floor((usable + gap) / (36 + gap))))
-      const fits = visible === row.children.length
-      row.classList.toggle('fits', fits)
-      if (fits) return
-      const width = Math.min(46, (usable + gap) / visible - gap)
-      row.style.setProperty('--number-width', width + 'px')
-      const bounds = row.getBoundingClientRect()
-      const item = active.getBoundingClientRect()
-      if (item.left < bounds.left + 4 || item.right > bounds.right - 4)
-        row.scrollLeft = Math.max(0, index - Math.floor(visible / 2)) * (width + gap)
-    }
-    const observer = new ResizeObserver(([entry]) => fit(strip, current, entry.contentRect.width))
-    observer.observe(strip)
-    return () => observer.disconnect()
-  }, [index, stage])
-  const graded = !!run.ticket || exam
-  const verdict = ticketStatus(correct, questions.length)
+  function renderNumber(i: number) {
+    const item = questions[i]
+    const known = results[item.id]
+    const hidden = exam && stage === 'quiz'
+    const status = known === undefined ? 'skipped' : hidden ? 'answered' : known ? 'right' : 'wrong'
+    return (
+      <button
+        key={item.id}
+        aria-current={i === index ? 'step' : undefined}
+        className={known === undefined ? '' : hidden ? 'picked' : known ? 'good' : 'bad'}
+        aria-label={[t('currentQuestion'), i + 1, t(status)].join(' ')}
+        onClick={() => {
+          if (overlay === 'bank') dialog.current?.close()
+          move(i)
+        }}
+      >
+        {i + 1}
+      </button>
+    )
+  }
   if (stage === 'result')
     return (
-      <section lang={current.lang} className="panel result">
-        {graded && verdict === 'failed' ? (
-          <CircleX className="negative" size={42} />
-        ) : (
-          <CircleCheck size={42} />
-        )}
-        <p>{title}</p>
-        <h1>
-          {graded ? t(verdict) + ' · ' + Math.round((correct * 100) / questions.length) + '%' : t('result')} ·{' '}
-          {correct}/{questions.length}
-        </h1>
-        <p>
-          {t('right')}: {correct} · {t('wrong')}: {answered - correct} · {t('skipped')}:{' '}
-          {questions.length - answered}
-        </p>
-        <div className="actions">
-          <button
-            className="primary"
-            onClick={() => {
-              move(0)
-              setStage('review')
-            }}
-          >
-            {t('review')}
-          </button>
-          <button className="soft" onClick={retry}>
-            {t('retry')}
-          </button>
-          <button className="soft" onClick={onExit}>
-            {t('back')}
-          </button>
-        </div>
-      </section>
+      <QuizResult
+        lang={current.lang}
+        t={t}
+        title={title}
+        run={run}
+        results={results}
+        review={(ids) => {
+          setReviewIds(ids)
+          move(0)
+          setStage('review')
+        }}
+        retry={retry}
+        exit={onExit}
+      />
     )
   return (
     <div lang={current.lang} className="quiz" data-large={size} data-contrast={contrast}>
@@ -301,7 +345,7 @@ export function Quiz({
           <span />
           AvtoLearn
         </div>
-        <strong className="examName">{title}</strong>
+        <strong className="examName">{stage === 'review' && reviewIds ? t('reviewErrors') : title}</strong>
         <span className="completion">
           {t('answered')}{' '}
           <b>
@@ -346,11 +390,7 @@ export function Quiz({
             <Accessibility aria-hidden="true" />
           </button>
           {stage === 'quiz' && (
-            <button
-              className="examFinish"
-              disabled={!answered || (!exam && !complete)}
-              onClick={() => setOverlay('submitExam')}
-            >
+            <button className="examFinish" disabled={!answered} onClick={() => setOverlay('submitExam')}>
               <CheckCheck />
               {t('finish')}
             </button>
@@ -416,7 +456,7 @@ export function Quiz({
             {!reveal && t('replaceAnswer')}
           </div>
         )}
-        <div className="split withScene">
+        <div className="split withScene" data-stack={size || q.title.length > 38}>
           <h2 id="questionTitle">{q.title}</h2>
           {q.image ? (
             <button
@@ -483,39 +523,26 @@ export function Quiz({
           <ChevronLeft />
           <span>{t('back')}</span>
         </button>
-        <div className="navigator" ref={numbers} role="group" aria-label={t('questionNumbers')}>
-          {questions.map((item, i) => (
-            <button
-              key={item.id}
-              aria-current={i === index ? 'step' : undefined}
-              className={
-                results[item.id] === undefined
-                  ? ''
-                  : exam && stage === 'quiz'
-                    ? 'picked'
-                    : results[item.id]
-                      ? 'good'
-                      : 'bad'
-              }
-              aria-label={[
-                t('currentQuestion'),
-                i + 1,
-                results[item.id] === undefined
-                  ? t('skipped')
-                  : exam && stage === 'quiz'
-                    ? t('answered')
-                    : t(results[item.id] ? 'right' : 'wrong'),
-              ].join(' ')}
-              onClick={() => move(i)}
-            >
-              {i + 1}
-            </button>
-          ))}
-        </div>
+        <QuestionStrip
+          count={questions.length}
+          index={index}
+          label={t('questionNumbers')}
+          renderNumber={renderNumber}
+        />
+        <button
+          className="soft allNumbers"
+          aria-label={t('bank')}
+          title={t('bank')}
+          aria-haspopup="dialog"
+          onClick={() => setOverlay('bank')}
+        >
+          <Grid3X3 />
+          <span>{t('bank')}</span>
+        </button>
         <button
           className="primary ts-button"
           aria-label={t(nextLabel)}
-          disabled={!reveal && picked === undefined && (!exam || (last && missingIndex === index))}
+          disabled={stage === 'quiz' && finishing && !answered}
           onClick={advance}
         >
           <span>{nextLabel === 'missing' ? '№' + (missingIndex + 1) : t(nextLabel)}</span>
@@ -528,13 +555,25 @@ export function Quiz({
           aria-label={t(
             overlay === 'image' ? 'img' : overlay === 'submitExam' && !exam ? 'submitTest' : overlay,
           )}
-          className={overlay === 'image' ? 'imageDialog' : 'quizDialog'}
+          className={overlay === 'image' ? 'imageDialog' : overlay === 'bank' ? 'numberDialog' : 'quizDialog'}
           onClose={() => setOverlay(null)}
           onClick={(event) => {
             if (event.target === event.currentTarget) dialog.current?.close()
           }}
         >
-          {overlay === 'lang' ? (
+          {overlay === 'bank' ? (
+            <>
+              <div className="between">
+                <h2>{t('bank')}</h2>
+                <button className="icon" aria-label={t('close')} onClick={() => dialog.current?.close()}>
+                  <X />
+                </button>
+              </div>
+              <div className="numberGrid" role="group" aria-label={t('questionNumbers')}>
+                {questions.map((_, i) => renderNumber(i))}
+              </div>
+            </>
+          ) : overlay === 'lang' ? (
             <div className="dialog">
               <div className="between">
                 <h2>{t('lang')}</h2>
@@ -657,6 +696,7 @@ export function Quiz({
                     ' ' +
                     (questions.length - answered)}
               </p>
+              {overlay === 'submitExam' && !complete && <p>{t(exam ? 'examScoring' : 'practiceScoring')}</p>}
               <div className="actions">
                 <button autoFocus className="soft" onClick={() => dialog.current?.close()}>
                   {t('resume')}

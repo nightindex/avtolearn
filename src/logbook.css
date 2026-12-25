@@ -34,11 +34,17 @@
       border-width: 3px;
       background-color: var(--accent);
     }
+    #sidebar:not([data-scrolling])::-webkit-scrollbar-thumb {
+      background-color: transparent;
+    }
   }
   @supports not selector(::-webkit-scrollbar) {
     :root,
     aside {
       scrollbar-color: var(--scroll-thumb) transparent;
+    }
+    #sidebar:not([data-scrolling]) {
+      scrollbar-color: transparent transparent;
     }
     * {
       scrollbar-width: thin;
@@ -287,6 +293,45 @@ main {
 .practice h2,
 .heading {
   margin: 25px 0 14px;
+}
+.resumePractice {
+  margin-top: 18px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+}
+.resumePractice > div {
+  flex: 1 1 240px;
+}
+.resumePractice h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+.resumePractice strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.resumePractice .between {
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.resumePractice progress {
+  display: block;
+  width: 100%;
+}
+@media (max-width: 520px) {
+  .resumePractice {
+    margin-top: 14px;
+    padding: 16px;
+  }
+  .resumePractice button {
+    width: 100%;
+  }
 }
 .modes {
   display: grid;

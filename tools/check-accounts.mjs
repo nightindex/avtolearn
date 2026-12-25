@@ -2,9 +2,59 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { mergeProfiles, importGuest } from '../src/merge.ts'
-import { emptyProfile } from '../src/model.ts'
+import {
+  emptyProfile,
+  evaluatePractice,
+  latestPractice,
+  mistakes,
+  record,
+  savePractice,
+} from '../src/model.ts'
 
 const base = emptyProfile()
+const ticket = { mode: 'tickets', ticket: 1, ids: [1, 2, 3] }
+const partial = record(base, ticket, { 1: true, 2: false })
+assert.equal(partial.attempts[0].total, 2)
+assert.equal(partial.attempts[0].partial, true)
+assert.equal(partial.ticketResults?.[1], undefined)
+assert.deepEqual(partial.mistakeIds, [2])
+assert.deepEqual(partial.daily.ids, [1, 2])
+const completed = record(partial, ticket, { 1: true, 2: true, 3: true })
+const retry = record(completed, ticket, { 1: false })
+assert.equal(retry.ticketResults[1].score, 3)
+assert.equal(retry.latest[3], true)
+const exam = record(base, { mode: 'exam', ids: ticket.ids }, { 1: true, 2: false })
+assert.equal(exam.attempts[0].total, 3)
+assert.deepEqual(exam.mistakeIds, [2])
+assert.deepEqual(exam.daily.ids, [1, 2])
+assert.deepEqual(exam.latest, { 1: true, 2: false })
+const examRun = { mode: 'exam', ids: Array.from({ length: 20 }, (_, i) => i + 1) }
+const early = record(base, examRun, { 1: true })
+assert.equal(early.attempts[0].total, 20)
+assert.equal(early.attempts[0].score, 1)
+assert.deepEqual(early.latest, { 1: true })
+assert.deepEqual(early.daily.ids, [1])
+assert.deepEqual(early.mistakeIds, [])
+assert.deepEqual(record(exam, examRun, {}).latest, exam.latest)
+const fixed = evaluatePractice(exam, 2, true)
+assert.deepEqual(mistakes(fixed), [])
+assert.deepEqual(fixed.mistakeIds, [2])
+assert.deepEqual(mistakes(evaluatePractice(fixed, 2, false)), [2])
+const topic = {
+  lang: 'ru',
+  savedAt: 1,
+  answers: { 1: 2 },
+  index: 1,
+  run: { mode: 'topics', topicMode: 'all', topic: 'topic_firstAid', ids: [1, 2] },
+}
+const bank = { ...topic, savedAt: 2, run: { mode: 'bank', fullBank: true, ids: ticket.ids } }
+const paused = savePractice(savePractice(base, topic), bank)
+assert.equal(latestPractice(paused, ticket.ids), bank)
+assert.equal(latestPractice({ ...paused, lang: 'uz' }, ticket.ids), undefined)
+assert.equal(latestPractice(paused, [1, 3]), undefined)
+assert.equal(latestPractice(record(paused, bank.run, { 1: true }), ticket.ids), topic)
+assert.equal(latestPractice(savePractice(base, { ...bank, index: 0, answers: {} }), ticket.ids), undefined)
+
 const a = {
   ...base,
   latest: { 1: true },
