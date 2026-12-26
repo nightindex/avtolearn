@@ -33,7 +33,7 @@
 .loginStory::after {
   content: '';
   flex: 1 1 0;
-  min-height: 190px;
+  min-height: min(190px, 30svh);
   max-height: 32vw;
   margin: auto calc(-1 * var(--space)) 0;
   background: var(--art) right bottom / cover no-repeat;
@@ -59,14 +59,14 @@
 .loginPitch h2 {
   margin: 0;
   max-width: 20ch;
-  font-size: clamp(36px, 3.65vw, 72px);
+  font-size: clamp(36px, 3.65vw, min(7svh, 72px));
   line-height: 1.12;
   letter-spacing: -0.037em;
   text-wrap: balance;
 }
 .loginPitch p {
   max-width: 38ch;
-  font-size: clamp(16px, 1.33vw, 22px);
+  font-size: clamp(16px, 1.33vw, min(3svh, 22px));
   color: var(--hero-detail);
   margin: 20px 0 0;
   line-height: 1.55;
@@ -112,7 +112,7 @@
 .loginForm h1 {
   font-size: clamp(30px, 2.65vw, 42px);
   color: var(--brand);
-  margin: 0 0 28px;
+  margin: 0 0 var(--form-gap, 28px);
   outline: 0;
   overflow-wrap: anywhere;
 }
@@ -120,7 +120,7 @@
 .loginForm .primary,
 .loginField {
   width: 100%;
-  min-height: 52px;
+  min-height: var(--control-height, 52px);
   border-radius: 12px;
 }
 .loginGoogle,
@@ -138,7 +138,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 21px 0;
+  margin: var(--form-gap, 21px) 0;
 }
 .loginOr:before,
 .loginOr:after {
@@ -169,7 +169,7 @@
   border: 0;
   font-size: 16px;
   outline: none;
-  height: 48px;
+  height: calc(var(--control-height, 50px) - 2px);
   padding: 0 8px 0 0;
 }
 .loginField input::placeholder {
@@ -179,7 +179,7 @@
 }
 .loginField button {
   width: 48px;
-  height: 48px;
+  height: calc(var(--control-height, 50px) - 2px);
   flex: none;
 }
 .loginField:focus-within {
@@ -193,7 +193,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 20px;
+  margin-top: var(--form-gap, 20px);
   gap: 5px;
   flex-wrap: wrap;
 }
@@ -204,7 +204,7 @@
   margin-block: -10px;
 }
 .loginForm .primary {
-  margin-top: 24px;
+  margin-top: var(--form-gap, 24px);
   gap: 12px;
   font-size: 16px;
 }
@@ -213,12 +213,12 @@
   cursor: wait;
 }
 .loginSwitch {
-  margin: 22px 0;
+  margin: var(--form-gap, 22px) 0;
   line-height: 1.9;
 }
 .loginGuest {
   border-top: 1px solid var(--line);
-  padding-top: 14px;
+  padding-top: calc(var(--form-gap, 28px) / 2);
 }
 .loginGuest button {
   min-height: 44px;
@@ -269,6 +269,30 @@
   }
   .loginBody {
     padding-inline: 30px;
+  }
+}
+/* Keep the language controls above the form even in short laptop windows. */
+@media (min-width: 761px) and (max-height: 760px) {
+  .loginTools {
+    top: clamp(6px, 5svh - 20px, 18px);
+  }
+  .loginBody {
+    padding-block: clamp(56px, 10svh, 76px) 12px;
+  }
+  .loginPitch {
+    padding-top: 3svh;
+  }
+}
+@media (max-height: 760px) {
+  .loginForm[data-email='true'] {
+    --form-gap: clamp(8px, 7svh - 29px, 22px);
+    --control-height: clamp(44px, 8svh, 52px);
+  }
+  .loginForm h1 {
+    font-size: clamp(26px, 5svh, 34px);
+  }
+  .loginField {
+    margin-top: 5px;
   }
 }
 @media (max-width: 760px) and ((width < 480px) or (height > 500px)) {
@@ -333,22 +357,13 @@
   }
   .loginForm h1 {
     font-size: 28px;
-    margin-bottom: 20px;
   }
-  .loginOr {
-    margin: 14px 0;
+  .loginForm[data-email='true'] {
+    --form-gap: clamp(8px, 6svh - 30px, 16px);
+    --control-height: clamp(44px, 8svh - 6px, 52px);
   }
-  .loginGuest {
+  :where(.loginForm[data-email='false']) .loginGuest {
     padding-top: 8px;
-  }
-  .loginSwitch {
-    margin: 16px 0;
-  }
-  .loginForm .primary {
-    margin-top: 19px;
-  }
-  .loginLabel {
-    margin-top: 16px;
   }
   @media (min-height: 741px) {
     .loginPage:has(.loginForm[data-email='false']) .loginStory {
@@ -368,11 +383,6 @@
     }
     .loginForm h1 {
       font-size: 25px;
-      margin-bottom: 12px;
-    }
-    .loginOr,
-    .loginSwitch {
-      margin-block: 10px;
     }
   }
   @media (max-height: 700px) {
@@ -435,7 +445,7 @@
     top: 6px;
   }
   .loginBody {
-    padding: 56px var(--space) 12px;
+    padding: 56px var(--space) 8px;
   }
   .loginForm h1 {
     font-size: 22px;

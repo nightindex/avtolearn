@@ -77,19 +77,17 @@ dialog.ticketSetup {
   }
 }
 @media (min-width: 701px) and (max-height: 800px) {
-  .ticketSetup .setupHeading {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    column-gap: 16px;
+  .ticketSetup .setupHeading h2 {
+    font-size: 21px;
   }
   .ticketSetup .setupHeading p {
-    margin-top: 0;
+    margin-top: 3px;
+    font-size: 14px;
   }
-  .ticketSetup fieldset:has(.testSegments) legend {
-    float: left;
-    padding: 0 20px 0 0;
-    line-height: 44px;
+  .ticketSetup .testModes span,
+  .ticketSetup .answerSwitch small,
+  .ticketSetup .testRules {
+    line-height: 1.35;
   }
   .ticketSetup .testRules {
     padding-block: 9px;
@@ -99,16 +97,13 @@ dialog.ticketSetup {
     margin-right: 6px;
   }
 }
-@media (min-width: 701px) and (max-height: 680px) {
+@media (min-width: 701px) and (max-height: 700px) {
   dialog.ticketSetup {
     max-height: calc(100dvh - 24px);
   }
   .ticketSetup .testSetup {
     gap: clamp(8px, 5dvh - 21px, 12px);
     padding: 8px 18px 12px;
-  }
-  .ticketSetup legend {
-    padding-bottom: 5px;
   }
   .ticketSetup .testModes button {
     padding: 9px 12px;
@@ -122,7 +117,7 @@ dialog.ticketSetup {
     padding-top: 8px;
   }
 }
-@media (min-width: 701px) and (max-height: 560px) {
+@media (min-width: 701px) and (max-height: 580px) {
   dialog.ticketSetup {
     width: min(860px, 94vw);
   }
