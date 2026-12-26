@@ -15,6 +15,8 @@ Open http://127.0.0.1:5178. Guest progress stays in this browser. Signed-in lear
 
 ## Build and publish
 
+See the [privacy, terms and educational content review](RELEASE-REVIEW.md) for open publication issues. The catalog check verifies data integrity and file availability only.
+
 ```sh
 npm run check
 npm run build
