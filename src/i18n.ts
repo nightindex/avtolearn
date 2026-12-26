@@ -52,14 +52,14 @@ const words = {
   ],
   ticketShuffle: ['Перемешать варианты ответов', 'Variantlarni aralashtirish', 'Вариантларни аралаштириш'],
   ticketFixedAnswers: [
-    'Варианты F1–F5 сохраняют исходный порядок.',
-    'F1–F5 variantlari asl tartibida qoladi.',
-    'F1–F5 вариантлари асл тартибида қолади.',
+    'Варианты F1–F6 сохраняют исходный порядок.',
+    'F1–F6 variantlari asl tartibida qoladi.',
+    'F1–F6 вариантлари асл тартибида қолади.',
   ],
   ticketShuffleHint: [
-    'Варианты F1–F5 меняются местами. Выбирайте по смыслу, а не по позиции.',
-    'F1–F5 variantlari o‘rin almashadi. Javobni joyidan emas, mazmunidan toping.',
-    'F1–F5 вариантлари ўрин алмашади. Жавобни жойидан эмас, мазмунидан топинг.',
+    'Варианты F1–F6 меняются местами. Выбирайте по смыслу, а не по позиции.',
+    'F1–F6 variantlari o‘rin almashadi. Javobni joyidan emas, mazmunidan toping.',
+    'F1–F6 вариантлари ўрин алмашади. Жавобни жойидан эмас, мазмунидан топинг.',
   ],
   ticketOrder: [
     'Вопросы шаблона перемешиваются при каждой попытке.',

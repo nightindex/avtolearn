@@ -137,12 +137,12 @@ export function attemptStats(a: Attempt) {
 
 // Some choices refer to the other answers by position. Keep the whole set intact.
 const referencesOptions =
-  /ответ|вариант|вышеперечис|вышеуказ|перечислен|перв.{0,12}втор|javob|жавоб|variant|yuqorida|юқорида|sanab|санаб|barchasi|барчаси|hammasi|ҳаммаси|[fф][1-5]/i
-const numberedAnswer = /(ответ|жавоб|javob|вариант|variant)\s*[:№-]?\s*[1-5]\b/i
+  /ответ|вариант|вышеперечис|вышеуказ|перечислен|перв.{0,12}втор|javob|жавоб|variant|yuqorida|юқорида|sanab|санаб|barchasi|барчаси|hammasi|ҳаммаси|[fф][1-6]/i
+const numberedAnswer = /(ответ|жавоб|javob|вариант|variant)\s*[:№-]?\s*[1-6]\b/i
 export function explanationText(q: Question) {
   // Imported explanations can number a choice differently from the catalog.
   // Omit the number only when the full correct answer follows it.
-  return q.explanation.replace(/((?:ответ|жавоб|javob):\s*)[1-5]\.\s+(.+)$/i, (match, label, text) =>
+  return q.explanation.replace(/((?:ответ|жавоб|javob):\s*)[1-6]\.\s+(.+)$/i, (match, label, text) =>
     q.answers.some((a) => a.correct && a.text === text.replace(/\.$/, '')) ? label + text : match,
   )
 }

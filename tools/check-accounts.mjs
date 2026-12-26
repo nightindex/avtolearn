@@ -71,11 +71,20 @@ const shuffled = orderedAnswers(question, 12345)
 assert.deepEqual(shuffled, orderedAnswers(question, 12345))
 assert.notDeepEqual(shuffled, question.answers)
 assert.deepEqual(shuffled.map((a) => a.id).sort(), [0, 1, 2, 3])
-for (const text of ['Ответы 1 и 2 верны', 'Ikkinchi va uchinchi javoblar', 'Иккинчи ва учинчи жавоблар']) {
+for (const text of ['Ответы 1 и 2 верны', 'Ikkinchi va uchinchi javoblar', 'Иккинчи ва учинчи жавоблар', 'F6']) {
   const linked = { ...question, answers: [...question.answers, { text }] }
   assert.equal(orderedAnswers(linked, 12345), linked.answers)
 }
+const six = {
+  ...question,
+  answers: [...question.answers, { text: 'E' }, { text: 'F', correct: true }],
+  explanation: 'Javob: 6. F.',
+}
+assert.equal(orderedAnswers(six, 12345), six.answers)
+assert.equal(explanationText(six), 'Javob: F.')
 for (const lang of ['ru', 'uz', 'uz-cyrl']) {
+  assert.ok(translate(lang)('ticketShuffleHint').includes('F1–F6'))
+  assert.ok(translate(lang)('ticketFixedAnswers').includes('F1–F6'))
   const numbered = JSON.parse(readFileSync('public/catalog/' + lang + '.json', 'utf8')).items[7292]
   assert.equal(orderedAnswers(numbered, 12345), numbered.answers)
   assert.ok(explanationText(numbered).endsWith(numbered.answers.find((a) => a.correct).text + '.'))
