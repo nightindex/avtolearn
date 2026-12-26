@@ -3,6 +3,83 @@ dialog.setupDialog {
   max-height: 92dvh;
   overscroll-behavior: contain;
 }
+dialog.ticketSetup {
+  width: min(800px, 94vw);
+  scroll-padding-block: 16px 88px;
+}
+.ticketSetupHint {
+  color: var(--muted);
+  margin: -16px 0 0;
+}
+.ticketSetup .testModes button {
+  gap: 5px;
+}
+.ticketSetup .testModes strong {
+  line-height: 1.35;
+}
+.ticketSetup .modeCaption {
+  padding-left: 28px;
+  margin-bottom: 4px;
+}
+.ticketSetup .modeDetail {
+  display: flex;
+  gap: 8px;
+  color: var(--ink);
+}
+.ticketSetup .modeDetail svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.ticketSetup .answerSwitch {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  gap: 14px;
+}
+.ticketSetup .answerSwitch small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 550;
+  color: var(--muted);
+}
+.ticketSetup .testRules {
+  background: #fff5df;
+  color: #804408;
+  font-size: 13px;
+}
+[data-theme='dark'] .ticketSetup .testRules {
+  background: #362a1f;
+  color: #ffcc88;
+}
+.ticketSetup .testRules strong {
+  display: block;
+}
+.ticketSetup .setupActions {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding-block: 12px;
+  margin-bottom: -12px;
+}
+@media (max-height: 760px) {
+  .ticketSetup .testSetup {
+    gap: 12px;
+    padding-block: 12px;
+  }
+  .ticketSetupHint {
+    margin-top: -10px;
+  }
+}
+@media (max-width: 700px), (max-height: 680px) {
+  .ticketSetup .testRules {
+    grid-row: 3;
+    padding: 9px 12px;
+  }
+}
 .testSetup {
   padding: 22px 26px 24px;
   display: grid;
@@ -152,6 +229,27 @@ dialog.setupDialog {
   padding: 16px 0 0;
 }
 @media (max-width: 560px) {
+  .ticketSetupHint {
+    margin-top: -10px;
+    font-size: 14px;
+  }
+  .ticketSetup .answerSwitch {
+    gap: 8px;
+    padding: 10px;
+  }
+  .ticketSetup .answerSwitch svg {
+    display: none;
+  }
+  .ticketSetup .testModes strong {
+    font-size: 14px;
+  }
+  .ticketSetup .testModes button {
+    gap: 2px;
+  }
+  .ticketSetup .setupActions button {
+    padding-inline: 8px;
+    gap: 5px;
+  }
   .testSetup {
     padding: 14px 16px 16px;
     gap: 12px;

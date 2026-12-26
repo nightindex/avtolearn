@@ -37,6 +37,7 @@ export function TestFields({
   value,
   change,
   mock = false,
+  ticket = false,
   mixed = false,
   studyOnly = false,
 }: {
@@ -44,6 +45,7 @@ export function TestFields({
   value: TestOptions
   change: (next: TestOptions) => void
   mock?: boolean
+  ticket?: boolean
   mixed?: boolean
   studyOnly?: boolean
 }) {
@@ -71,7 +73,7 @@ export function TestFields({
       )}
       {!mock && !studyOnly && (
         <fieldset>
-          <legend>{t('answerMode')}</legend>
+          <legend>{t(ticket ? 'feedbackMode' : 'answerMode')}</legend>
           <div className="testModes">
             {[false, true].map((timed) => {
               const Icon = timed ? Flag : Eye
@@ -83,10 +85,27 @@ export function TestFields({
                 >
                   <strong>
                     <Icon />
-                    {t(timed ? 'timedMode' : 'studyMode')}
+                    {ticket
+                      ? t(timed ? 'feedbackLater' : 'feedbackNow')
+                      : t(timed ? 'timedMode' : 'studyMode')}
                     {timed === value.timed && <Check />}
                   </strong>
-                  <span>{t(timed ? 'timedHint' : 'studyHint')}</span>
+                  {ticket ? (
+                    <>
+                      <span className="modeCaption">{t(timed ? 'feedbackExam' : 'feedbackStudy')}</span>
+                      {(timed
+                        ? (['answersHidden', 'canRevise', 'finalReview'] as const)
+                        : (['instantCheck', 'instantExplanation', 'answerLocked'] as const)
+                      ).map((detail) => (
+                        <span key={detail} className="modeDetail">
+                          <Check aria-hidden="true" />
+                          {t(detail)}
+                        </span>
+                      ))}
+                    </>
+                  ) : (
+                    <span>{t(timed ? 'timedHint' : 'studyHint')}</span>
+                  )}
                 </button>
               )
             })}
@@ -110,7 +129,15 @@ export function TestFields({
             onClick={() => change({ ...value, [field]: !checked })}
           >
             <Shuffle />
-            {t(field === 'shuffleQuestions' ? 'topic_s' : 'mixAnswers')}
+            {ticket ? (
+              <span>
+                <strong>{t('ticketShuffle')}</strong>
+                <small>{t(checked ? 'ticketShuffleHint' : 'ticketFixedAnswers')}</small>
+                <small>{t('ticketOrder')}</small>
+              </span>
+            ) : (
+              t(field === 'shuffleQuestions' ? 'topic_s' : 'mixAnswers')
+            )}
             <i aria-hidden="true" />
           </button>
         )
@@ -137,8 +164,8 @@ export function TestSetup({
   const modal = useRef<HTMLDialogElement>(null)
   const [options, setOptions] = useState(() => readOptions(preferenceKey, lang).options)
   const mock = run.mode === 'exam'
+  const ticket = run.mode === 'tickets'
   const count = run.ids.length
-  const timed = mock || options.timed
   useEffect(() => {
     const dialog = modal.current!
     dialog.showModal()
@@ -146,11 +173,16 @@ export function TestSetup({
   }, [])
   function launch() {
     rememberOptions(preferenceKey, options)
-    begin({ ...options, timed })
+    // The saved mode controls feedback. Both template modes use the exam clock.
+    begin(
+      ticket
+        ? { ...options, timed: true, immediateFeedback: !options.timed, shuffleQuestions: true }
+        : { ...options, timed: true },
+    )
   }
   return (
     <dialog
-      className="setupDialog"
+      className={ticket ? 'setupDialog ticketSetup' : 'setupDialog'}
       ref={modal}
       aria-labelledby="setupTitle"
       onCancel={close}
@@ -165,18 +197,26 @@ export function TestSetup({
             <X />
           </button>
         </div>
-        <div className="testFacts">
-          <ListChecks />
-          {quantity(count, t)}
-          {timed && (
-            <>
-              <Clock3 />
-              {durationText(durationMinutes(count), t)}
-            </>
-          )}
-        </div>
-        <TestFields t={t} value={options} change={setOptions} mock={mock} />
-        {timed && (
+        {ticket ? (
+          <p className="ticketSetupHint">{t('ticketSetupHint')}</p>
+        ) : (
+          <div className="testFacts">
+            <ListChecks />
+            {quantity(count, t)}
+            <Clock3 />
+            {durationText(durationMinutes(count), t)}
+          </div>
+        )}
+        <TestFields t={t} value={options} change={setOptions} mock={mock} ticket={ticket} />
+        {ticket ? (
+          <div className="testRules">
+            <strong>{t('ticketRuleTitle')}</strong>{' '}
+            {t('ticketRule')
+              .replace('{count}', String(count))
+              .replace('{minutes}', String(durationMinutes(count)))
+              .replace('{limit}', String(count - passingCount(count)))}
+          </div>
+        ) : (
           <div className="testRules">
             {t('passRequirement')
               .replace('{min}', String(passingCount(count)))

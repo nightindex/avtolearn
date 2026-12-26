@@ -212,7 +212,9 @@ function App({ learner }: { learner: Learner }) {
     if (resumed) history.replaceState({ learner: owner, avtoDraft: { ...resumed, run: value } }, '')
     setModal(null)
     setSetup(undefined)
-    if (resumed || value.options) setRun(value)
+    if (value.mode === 'tickets' && !resumed && !value.replay)
+      setRun({ ...value, ids: sample(value.ids, value.ids.length) })
+    else if (resumed || value.options) setRun(value)
     else {
       const { shuffleAnswers } = readOptions(preferenceKey, p.lang).options
       setRun({ ...value, options: { language: p.lang, timed: false, shuffleAnswers } })
@@ -284,6 +286,7 @@ function App({ learner }: { learner: Learner }) {
           }}
           retry={() => {
             setAttempt((a) => a + 1)
+            if (run.mode === 'tickets') start(run)
             if (run.mode === 'exam' || run.mode === 'random')
               start({
                 ...run,

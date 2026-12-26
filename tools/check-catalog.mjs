@@ -33,6 +33,7 @@ for (const fine of penalties) {
   assert.match(fine.anchor, /^\d+$/)
 }
 for (const ticket of tickets) {
+  assert.equal(ticket.ids.length, 20, 'Expected 20 questions in template ' + ticket.id)
   assert.equal(new Set(ticket.ids).size, ticket.ids.length)
   assert.ok(ticket.ids.every(id => ids.includes(id)))
 }

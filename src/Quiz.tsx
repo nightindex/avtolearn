@@ -138,6 +138,8 @@ export function Quiz({
   const { replay } = run
   const [resume] = useState(() => (replay ? undefined : draft(lang, owner)))
   const exam = isTimed(run)
+  const ticket = run.mode === 'tickets'
+  const immediate = !exam || run.options?.immediateFeedback === true
   const [seed] = useState(() =>
     replay
       ? replay.seed
@@ -284,7 +286,7 @@ export function Quiz({
   )
   const choices = orderedAnswers(q, seed)
   const picked = answers[q.id]
-  const reveal = stage === 'review' || (!exam && picked !== undefined)
+  const reveal = stage === 'review' || (immediate && picked !== undefined)
   const answerLang = translated[q.id]?.lang ?? replay?.lang ?? lang
   const foreign = picked !== undefined && answerLang !== current.lang
   const title = run.ticket ? ticketName(run.ticket, t) : t(run.topic ?? run.mode)
@@ -324,8 +326,9 @@ export function Quiz({
   }
   function pick(id: number) {
     if (reveal || pending) return
+    if (exam && Date.now() >= until) return finish()
     const correct = q.answers.some((a) => a.id === id && a.correct)
-    if (!exam) onEvaluate(q.id, correct)
+    if (immediate) onEvaluate(q.id, correct)
     setTranslated((prev) => {
       const next = { ...prev }
       if (current.lang === lang) delete next[q.id]
@@ -364,13 +367,16 @@ export function Quiz({
         e.target instanceof HTMLVideoElement ||
         stage === 'result' ||
         overlay ||
-        e.repeat ||
+        e.shiftKey ||
         e.metaKey ||
         e.altKey ||
         e.ctrlKey
       )
         return
-      const option = choices[Number(e.key) - 1]
+      const functionKey = ticket && /^F[1-6]$/.test(e.key)
+      const option = choices[Number(functionKey ? e.key.slice(1) : e.key) - 1]
+      if (functionKey && option && stage === 'quiz') e.preventDefault()
+      if (e.repeat) return
       if (option) pick(option.id)
       if (e.key === 'ArrowRight') advance()
       if (e.key === 'ArrowLeft' && index > 0) move(index - 1)
@@ -381,7 +387,7 @@ export function Quiz({
   function renderNumber(i: number) {
     const item = questions[i]
     const known = results[item.id]
-    const hidden = exam && stage === 'quiz'
+    const hidden = !immediate && stage === 'quiz'
     const status = known === undefined ? 'skipped' : hidden ? 'answered' : known ? 'right' : 'wrong'
     return (
       <button
@@ -563,13 +569,13 @@ export function Quiz({
               return (
                 <button
                   key={a.id}
-                  aria-keyshortcuts={String(i + 1)}
+                  aria-keyshortcuts={ticket ? `F${i + 1} ${i + 1}` : String(i + 1)}
                   disabled={reveal || pending}
                   aria-pressed={active}
                   className={reveal && a.correct ? 'good' : active ? (reveal ? 'bad' : 'picked') : ''}
                   onClick={() => pick(a.id)}
                 >
-                  <b>{i + 1}</b>
+                  <b>{ticket ? `F${i + 1}` : i + 1}</b>
                   <span>{a.text}</span>
                   {reveal && a.correct ? <Check /> : active && reveal ? <X /> : null}
                 </button>
@@ -736,7 +742,7 @@ export function Quiz({
                   <strong>{t('keyboard')}</strong>
                   <div className="between">
                     {t('pickAnswer')}
-                    <kbd>1 – {q.answers.length}</kbd>
+                    <kbd>{ticket && `F1–F${q.answers.length} / `}1–{q.answers.length}</kbd>
                   </div>
                   <div className="between">
                     {t('back')}

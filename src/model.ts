@@ -41,6 +41,7 @@ export const mixedSizes = [10, 20, 50, 100, 200, 500]
 export type TestOptions = {
   language: Language
   timed: boolean
+  immediateFeedback?: boolean
   shuffleAnswers: boolean
   shuffleQuestions?: boolean
 }
@@ -88,6 +89,7 @@ export type Attempt = {
   review?: AttemptReview
   answered?: number
   timed?: boolean
+  immediateFeedback?: boolean
   size?: number
   partial?: boolean
   topic?: Run['topic']
@@ -293,6 +295,7 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>, s
   const partial = !exam && entries.length < run.ids.length
   const attempt = {
     timed: exam,
+    immediateFeedback: run.options?.immediateFeedback,
     size: run.ids.length,
     answered: entries.length,
     mode: run.mode,

@@ -24,7 +24,9 @@ export function AttemptRow({ attempt: a, t, lang, catalog, open, compact }: Prop
       <span className="attemptTitle">
         <strong>{title}</strong>
         <small>
-          {timed !== undefined && a.mode !== 'exam' && <>{t(timed ? 'timedMode' : 'studyMode')} · </>}
+          {timed !== undefined && a.mode !== 'exam' && (
+            <>{t(timed && !a.immediateFeedback ? 'timedMode' : 'studyMode')} · </>
+          )}
           {date}
           {a.partial && ' · ' + t('partialPractice')}
         </small>

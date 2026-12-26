@@ -53,6 +53,18 @@ assert.equal(passingCount(9), 9)
 assert.equal(durationMinutes(20), 25)
 assert.equal(durationMinutes(50), 63)
 assert.equal(ticketStatus(18, 20), 'passed')
+assert.equal(ticketStatus(17, 20), 'failed')
+for (const immediateFeedback of [true, false]) {
+  const run = { ...timed, options: { ...timed.options, immediateFeedback } }
+  const answers = Object.fromEntries(run.ids.map((id, index) => [id, index < 18]))
+  const result = record(base, run, answers).ticketResults[1]
+  assert.equal(result.immediateFeedback, immediateFeedback)
+  assert.equal(ticketStatus(result.score, result.total), 'passed')
+  const early = record(base, run, { [run.ids[0]]: true })
+  assert.equal(early.ticketResults[1].total, 20)
+  assert.deepEqual(early.mistakeIds, [])
+  assert.equal(early.daily.ids.length, 1)
+}
 const question = { id: 1, answers: ['A', 'B', 'C', 'D'].map((text, id) => ({ id, text })), explanation: '' }
 assert.equal(orderedAnswers(question), question.answers)
 const shuffled = orderedAnswers(question, 12345)
