@@ -51,11 +51,15 @@ export async function read<T>(name: string): Promise<T> {
   if (!res.ok) throw Error('Catalog unavailable')
   return res.json()
 }
-export function sample(ids: number[], count: number) {
+export function sample(ids: number[], count: number, shuffle = true) {
   const pool = [...ids]
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  return pool.slice(0, count)
+  const selected = pool.slice(0, count)
+  if (shuffle) return selected
+  // Keep the random subset, but present it in catalog order.
+  const included = new Set(selected)
+  return ids.filter((id) => included.has(id))
 }

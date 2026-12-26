@@ -5,6 +5,7 @@ import {
   Map as MapIcon,
   Layers,
   Files,
+  Shuffle,
   LibraryBig,
   ListChecks,
   Bookmark,
@@ -24,6 +25,7 @@ import type { Learner } from './learner'
 import { blankReading } from './merge'
 import { Login } from './Login'
 import { Home } from './Home'
+import { MixedTests } from './MixedTests'
 import { Results } from './Results'
 import { QuestionList } from './QuestionList'
 import { Tickets } from './Tickets'
@@ -55,6 +57,7 @@ import { Autodrome, SimulatorLink } from './Autodrome'
 const nav = {
   home: House,
   tickets: Files,
+  'mixed-tests': Shuffle,
   topics: Layers,
   bank: ListChecks,
   mistakes: CircleAlert,
@@ -282,7 +285,10 @@ function App({ learner }: { learner: Learner }) {
           retry={() => {
             setAttempt((a) => a + 1)
             if (run.mode === 'exam' || run.mode === 'random')
-              start({ ...run, ids: sample(data.ids, run.ids.length) })
+              start({
+                ...run,
+                ids: sample(data.ids, run.ids.length, run.mode === 'exam' || run.options?.shuffleQuestions),
+              })
           }}
         />
       </main>
@@ -415,7 +421,16 @@ function App({ learner }: { learner: Learner }) {
               data={data}
               go={go}
               exam={() => setSetup({ mode: 'exam', ids: sample(data.ids, 20) })}
-              random={() => setSetup({ mode: 'random', ids: [] })}
+            />
+          ) : page === 'mixed-tests' ? (
+            <MixedTests
+              key={preferenceKey}
+              preferenceKey={preferenceKey}
+              p={p}
+              t={t}
+              catalog={data.ids}
+              go={go}
+              start={start}
             />
           ) : page === 'progress' ? (
             <Results
@@ -506,13 +521,7 @@ function App({ learner }: { learner: Learner }) {
           t={t}
           preferenceKey={preferenceKey}
           close={() => setSetup(undefined)}
-          begin={(options, count) =>
-            start({
-              ...setup,
-              options,
-              ids: setup.mode === 'random' ? sample(data.ids, count) : setup.ids,
-            })
-          }
+          begin={(options) => start({ ...setup, options })}
         />
       )}
       <dialog

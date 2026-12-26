@@ -27,10 +27,9 @@ type Props = {
   go: (page: Page, group?: number) => void
   editGoal: () => void
   exam: () => void
-  random: () => void
   resume: (draft: Draft) => void
 }
-export function Home({ t, data, p, go, exam, random, editGoal, resume }: Props) {
+export function Home({ t, data, p, go, exam, editGoal, resume }: Props) {
   const paused = latestPractice(p, data.ids)
   const answered = paused ? Object.keys(paused.answers).length : 0
   const percent = paused ? Math.min(99, Math.round((100 * answered) / paused.run.ids.length)) : 0
@@ -62,11 +61,11 @@ export function Home({ t, data, p, go, exam, random, editGoal, resume }: Props) 
       click: () => go('topics'),
     },
     {
-      id: 'random',
+      id: 'mixed-tests',
       icon: Shuffle,
       color: 'violet',
-      hint: '10, 20, 50 ' + t('countQ'),
-      click: random,
+      hint: '10–500 ' + t('countQ'),
+      click: () => go('mixed-tests'),
     },
     {
       id: 'mistakes',
@@ -119,7 +118,7 @@ export function Home({ t, data, p, go, exam, random, editGoal, resume }: Props) 
           <div className="resumePractice">
             <div>
               <h2>{t('continueStudy')}</h2>
-              <strong>{t(paused.run.topic ?? 'bank')}</strong>
+              <strong>{t(paused.run.topic ?? paused.run.mode)}</strong>
               <div className="between">
                 <span>
                   {t('currentQuestion')} {paused.index + 1} / {paused.run.ids.length}

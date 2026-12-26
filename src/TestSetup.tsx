@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Clock3, Eye, Flag, ListChecks, Play, Shuffle, X } from 'lucide-react'
 import type { Language } from './catalog'
-import { languages, quantity, type Text } from './i18n'
-import { durationMinutes, passingCount, type Run, type TestOptions } from './model'
+import { languages, quantity, ticketName, type Text } from './i18n'
+import { durationMinutes, mixedSizes, passingCount, type Run, type TestOptions } from './model'
 import './testSetup.css'
-
-const sizes = [10, 20, 50]
 
 export function readOptions(key: string, lang: Language) {
   let saved
@@ -18,8 +16,9 @@ export function readOptions(key: string, lang: Language) {
     language: Object.hasOwn(languages, saved?.language) ? saved.language : lang,
     timed: saved?.timed === true,
     shuffleAnswers: saved?.shuffleAnswers !== false,
+    shuffleQuestions: saved?.shuffleQuestions !== false,
   }
-  return { options, count: sizes.includes(saved?.count) ? Number(saved.count) : 20 }
+  return { options, count: mixedSizes.includes(saved?.count) ? Number(saved.count) : 20 }
 }
 
 export function rememberOptions(key: string, options: TestOptions, count?: number) {
@@ -38,11 +37,15 @@ export function TestFields({
   value,
   change,
   mock = false,
+  mixed = false,
+  studyOnly = false,
 }: {
   t: Text
   value: TestOptions
   change: (next: TestOptions) => void
   mock?: boolean
+  mixed?: boolean
+  studyOnly?: boolean
 }) {
   return (
     <>
@@ -61,7 +64,12 @@ export function TestFields({
           ))}
         </div>
       </fieldset>
-      {!mock && (
+      {studyOnly && (
+        <div className="testRules">
+          <strong>{t('studyMode')}</strong> · {t('longPractice')}
+        </div>
+      )}
+      {!mock && !studyOnly && (
         <fieldset>
           <legend>{t('answerMode')}</legend>
           <div className="testModes">
@@ -83,18 +91,30 @@ export function TestFields({
               )
             })}
           </div>
+          {mixed && (
+            <div className="mixHint" aria-live="polite">
+              {t(value.timed ? 'timedHint' : 'studyHint')}
+            </div>
+          )}
         </fieldset>
       )}
-      <button
-        className="answerSwitch"
-        role="switch"
-        aria-checked={value.shuffleAnswers}
-        onClick={() => change({ ...value, shuffleAnswers: !value.shuffleAnswers })}
-      >
-        <Shuffle />
-        {t('mixAnswers')}
-        <i aria-hidden="true" />
-      </button>
+      {(['shuffleQuestions', 'shuffleAnswers'] as const).map((field) => {
+        if (!mixed && field === 'shuffleQuestions') return null
+        const checked = value[field] !== false
+        return (
+          <button
+            key={field}
+            className="answerSwitch"
+            role="switch"
+            aria-checked={checked}
+            onClick={() => change({ ...value, [field]: !checked })}
+          >
+            <Shuffle />
+            {t(field === 'shuffleQuestions' ? 'topic_s' : 'mixAnswers')}
+            <i aria-hidden="true" />
+          </button>
+        )
+      })}
     </>
   )
 }
@@ -112,14 +132,12 @@ export function TestSetup({
   t: Text
   preferenceKey: string
   close: () => void
-  begin: (options: TestOptions, count: number) => void
+  begin: (options: TestOptions) => void
 }) {
   const modal = useRef<HTMLDialogElement>(null)
-  const [saved] = useState(() => readOptions(preferenceKey, lang))
-  const [options, setOptions] = useState(saved.options)
-  const random = run.mode === 'random'
+  const [options, setOptions] = useState(() => readOptions(preferenceKey, lang).options)
   const mock = run.mode === 'exam'
-  const [count, setCount] = useState(random ? saved.count : run.ids.length)
+  const count = run.ids.length
   const timed = mock || options.timed
   useEffect(() => {
     const dialog = modal.current!
@@ -127,8 +145,8 @@ export function TestSetup({
     return () => dialog.close()
   }, [])
   function launch() {
-    rememberOptions(preferenceKey, options, random ? count : undefined)
-    begin({ ...options, timed }, count)
+    rememberOptions(preferenceKey, options)
+    begin({ ...options, timed })
   }
   return (
     <dialog
@@ -142,42 +160,24 @@ export function TestSetup({
     >
       <div className="testSetup">
         <div className="between">
-          <h2 id="setupTitle">{run.ticket ? t('ticket') + ' №' + run.ticket : t(run.mode)}</h2>
+          <h2 id="setupTitle">{run.ticket ? ticketName(run.ticket, t) : t(run.mode)}</h2>
           <button className="icon" onClick={close} aria-label={t('close')}>
             <X />
           </button>
         </div>
-        {random ? (
-          <fieldset>
-            <legend>{t('choose')}</legend>
-            <div className="testSegments">
-              {sizes.map((n) => (
-                <button key={n} aria-pressed={count === n} onClick={() => setCount(n)}>
-                  {n}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ) : (
-          <div className="testFacts">
-            <ListChecks />
-            {quantity(count, t)}
-            {timed && (
-              <>
-                <Clock3 />
-                {durationMinutes(count)} {t('minShort')}
-              </>
-            )}
-          </div>
-        )}
+        <div className="testFacts">
+          <ListChecks />
+          {quantity(count, t)}
+          {timed && (
+            <>
+              <Clock3 />
+              {durationMinutes(count)} {t('minShort')}
+            </>
+          )}
+        </div>
         <TestFields t={t} value={options} change={setOptions} mock={mock} />
         {timed && (
           <div className="testRules">
-            {random && (
-              <strong>
-                {durationMinutes(count)} {t('minShort')} ·{' '}
-              </strong>
-            )}
             {t('passRequirement')
               .replace('{min}', String(passingCount(count)))
               .replace('{total}', String(count))}{' '}

@@ -24,7 +24,7 @@ import {
   type Profile,
   type Run,
 } from './model'
-import type { Text } from './i18n'
+import { ticketName, type Text } from './i18n'
 import './studyPages.css'
 
 const topics = { ...groups.topic_rules, ...groups.topic_safe, ...groups.topic_aid }
@@ -317,7 +317,7 @@ export function Results({
           return (
             <div className="resultLine" key={a.at}>
               <div>
-                <strong>{a.ticket ? t('ticket') + ' №' + a.ticket : t(a.topic ?? a.mode)}</strong>
+                <strong>{a.ticket ? ticketName(a.ticket, t) : t(a.topic ?? a.mode)}</strong>
                 <time>
                   {date.format(a.at)}
                   {a.partial && ' · ' + t('partialPractice')}

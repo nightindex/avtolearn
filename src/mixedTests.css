@@ -1,0 +1,288 @@
+.mixedTests {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(440px, 1fr);
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  gap: 0 clamp(24px, 3vw, 50px);
+}
+.mixPreview {
+  grid-row: 1;
+  container-type: inline-size;
+  color: var(--brand);
+  padding: clamp(22px, 2.4vw, 36px) 2%;
+  border-bottom: 1px solid var(--line);
+}
+.mixPreview h1 {
+  font-size: clamp(22px, 5.5cqw, 32px);
+  margin: 0;
+  line-height: 1;
+}
+.mixPreview b {
+  font-size: clamp(44px, 12cqw, 76px);
+  color: var(--accent);
+  font-weight: 700;
+  display: inline-block;
+  letter-spacing: -0.045em;
+  margin-right: 0.08em;
+}
+.mixPreview p {
+  color: var(--hero-detail);
+  font-size: clamp(14px, 3.25cqw, 17px);
+  margin: 18px 0;
+}
+.mixPreview strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hero-detail);
+}
+.mixedTests svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.mixHint {
+  display: none;
+}
+.mixConfig {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  gap: 22px;
+  padding: clamp(20px, 2.2vw, 32px);
+}
+.mixSizes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.mixSizes button[aria-pressed] {
+  font-size: 17px;
+  min-height: 50px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.mixSizes button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.mixConfig .testModes strong {
+  gap: 5px;
+}
+.mixConfig .answerSwitch {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+}
+.mixConfig .answerSwitch + .answerSwitch {
+  margin-top: -8px;
+}
+.mixConfig .mixedStart {
+  min-height: 52px;
+  font-size: 16px;
+}
+.mixSessions {
+  grid-row: 2;
+  padding: 18px 22px 6px;
+  margin-top: 20px;
+}
+.mixSessions button,
+.mixScore {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 14px;
+  width: 100%;
+  font-size: 14px;
+}
+.mixSessions button + button,
+.mixScore + .mixScore {
+  border-top: 1px solid var(--line);
+}
+.mixSessions span,
+.mixScore small {
+  display: grid;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.mixSessions strong,
+.mixScore strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.mixSessions b,
+.mixScore span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.mixSessions b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.mixSessions button:hover b {
+  text-decoration: underline;
+}
+.mixScore b {
+  min-width: 5ch;
+  text-align: right;
+  font-size: 17px;
+}
+.mixNotes {
+  grid-row: 3;
+  padding: 28px 2% 0;
+}
+.mixNotes h2,
+.mixSessions h2 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+.mixNotes p {
+  display: flex;
+  gap: 14px;
+  margin-block: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.mixNotes p svg,
+.mixScore svg {
+  color: var(--accent);
+  margin-top: 2px;
+}
+.mixNotes .text {
+  font-size: 14px;
+  min-height: 40px;
+}
+.mixNotes .between {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mixPreview b {
+    animation: mixCount 180ms ease-out;
+  }
+  @keyframes mixCount {
+    from {
+      opacity: 0.55;
+      transform: translateY(4px);
+    }
+  }
+}
+@media (min-width: 1001px) and (max-width: 1160px), (min-width: 861px) and (max-width: 940px) {
+  .mixedTests {
+    grid-template-columns: minmax(0, 1fr) 414px;
+  }
+  .mixConfig {
+    padding: 18px;
+  }
+  .mixConfig .testModes button {
+    padding: 10px;
+  }
+  .mixConfig .testModes strong {
+    font-size: 14px;
+  }
+  .mixSessions button {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 860px) {
+  .mixedTests {
+    max-width: 620px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .mixPreview {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 2%;
+    border: none;
+  }
+  .mixPreview strong {
+    font-size: 13px;
+    align-self: center;
+    gap: 5px;
+  }
+  .mixPreview h1 {
+    font-size: 19px;
+  }
+  .mixPreview b {
+    font-size: 36px;
+  }
+  .mixPreview p {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+  .mixSessions {
+    margin: 0;
+    padding: 16px 16px 4px;
+  }
+  .mixNotes {
+    padding-top: 6px;
+  }
+}
+@media (max-width: 560px) {
+  .mixConfig {
+    gap: 13px;
+    padding: 14px;
+  }
+  .mixConfig .testModes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mixConfig .testModes button {
+    justify-content: center;
+    align-items: center;
+    padding: 6px;
+  }
+  .mixConfig .testModes strong {
+    font-size: 14px;
+    text-align: center;
+  }
+  .mixConfig .testModes span,
+  .mixConfig .testModes strong svg + svg {
+    display: none;
+  }
+  .mixHint {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 7px;
+  }
+  .mixConfig .answerSwitch {
+    padding-top: 10px;
+  }
+  .mixSizes {
+    gap: 4px;
+  }
+  .mixSizes button[aria-pressed] {
+    font-size: 15px;
+    border-radius: 9px;
+    min-height: 44px;
+  }
+  .mixScore,
+  .mixSessions button {
+    gap: 8px;
+  }
+  .mixSessions button {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 379px) {
+  .mixSizes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mixConfig .testModes strong svg {
+    display: none;
+  }
+  .mixScore svg {
+    display: none;
+  }
+}

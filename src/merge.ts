@@ -48,6 +48,7 @@ export function mergeProfiles(base: Profile, local: Profile, remote: Profile): P
     latest: changes(base.latest, local.latest, remote.latest),
     ticketResults: changes(base.ticketResults, local.ticketResults, remote.ticketResults),
     bankDrafts: changes(base.bankDrafts, local.bankDrafts, remote.bankDrafts),
+    mixedDrafts: changes(base.mixedDrafts, local.mixedDrafts, remote.mixedDrafts),
     topicDrafts: Object.values(
       changes(sessions(base.topicDrafts), sessions(local.topicDrafts), sessions(remote.topicDrafts)),
     ),
@@ -76,6 +77,7 @@ export function hasStudy(p: Profile) {
     Object.keys(p.latest).length ||
     p.topicDrafts?.length ||
     Object.values(p.bankDrafts ?? {}).some(Boolean) ||
+    Object.keys(p.mixedDrafts ?? {}).length ||
     p.reading?.last ||
     p.reading?.done.length
   )

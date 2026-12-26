@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/(login|home|tickets|topics|bank|mistakes|saved|progress|autodrome|signs|lessons|penalties)",
+      "source": "/(login|home|tickets|mixed-tests|topics|bank|mistakes|saved|progress|autodrome|signs|lessons|penalties)",
       "destination": "/index.html"
     }
   ],

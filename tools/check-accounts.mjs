@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { mergeProfiles, importGuest } from '../src/merge.ts'
+import { sample } from '../src/catalog.ts'
 import {
   emptyProfile,
   evaluatePractice,
@@ -11,6 +12,9 @@ import {
   passingCount,
   ticketStatus,
   latestPractice,
+  isTimed,
+  mixedSizes,
+  mixedSessions,
   mistakes,
   record,
   savePractice,
@@ -90,6 +94,31 @@ assert.equal(latestPractice({ ...paused, lang: 'uz' }, ticket.ids), undefined)
 assert.equal(latestPractice(paused, [1, 3]), undefined)
 assert.equal(latestPractice(record(paused, bank.run, { 1: true }), ticket.ids), topic)
 assert.equal(latestPractice(savePractice(base, { ...bank, index: 0, answers: {} }), ticket.ids), undefined)
+
+const pool = Array.from({ length: 600 }, (_, i) => i + 1)
+assert.deepEqual(mixedSizes, [10, 20, 50, 100, 200, 500])
+assert.deepEqual(mixedSizes.slice(0, -1).map(durationMinutes), [13, 25, 63, 125, 250])
+for (const count of mixedSizes) {
+  const ids = sample(pool, count, false)
+  assert.equal(new Set(ids).size, count)
+  assert.deepEqual(ids, [...ids].sort((a, b) => a - b))
+  assert.equal(isTimed({ mode: 'random', ids, options: timed.options }), count !== 500)
+}
+const marathon = { ...topic, run: { mode: 'random', ids: pool.slice(0, 500) } }
+const quick = { ...marathon, savedAt: 2, run: { mode: 'random', ids: pool.slice(0, 10) } }
+const mixed = mergeProfiles(base, savePractice(base, marathon), savePractice(base, quick))
+assert.equal(latestPractice(mixed, pool), quick)
+assert.equal(mixedSessions(mixed, pool).length, 2)
+assert.equal(mixedSessions(mixed, ticket.ids).length, 0)
+const gradedMix = record(mixed, { ...quick.run, options: timed.options }, { 1: true })
+assert.equal(gradedMix.attempts[0].total, 10)
+assert.deepEqual(gradedMix.daily.ids, [1])
+assert.deepEqual(gradedMix.mixedDrafts, mixed.mixedDrafts)
+const studiedMix = record(gradedMix, quick.run, { 1: false })
+assert.equal(studiedMix.attempts[0].total, 1)
+assert.equal(studiedMix.attempts[0].size, 10)
+assert.equal(studiedMix.latest[1], true)
+assert.deepEqual(mixedSessions(studiedMix, pool), [marathon])
 
 const a = {
   ...base,

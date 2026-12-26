@@ -22,13 +22,14 @@ import {
   CircleX,
 } from 'lucide-react'
 import { read, media, type Bank, type Language } from './catalog'
-import { translate, languages } from './i18n'
+import { translate, languages, ticketName } from './i18n'
 import {
   clockText,
   draft,
   durationMinutes,
   explanationText,
   isTimed,
+  resumable,
   orderedAnswers,
   passingCount,
   type Draft,
@@ -55,35 +56,48 @@ function QuestionStrip({
   index,
   label,
   renderNumber,
+  children,
 }: {
   count: number
   index: number
   label: string
   renderNumber: (i: number) => ReactNode
+  children: ReactNode
 }) {
   const strip = useRef<HTMLDivElement>(null)
   const [slots, setSlots] = useState(0)
+  const [overflow, setOverflow] = useState(false)
   useEffect(() => {
     const row = strip.current!
-    const observer = new ResizeObserver(([entry]) => {
+    const container = row.parentElement!
+    const observer = new ResizeObserver((entries) => {
       const gap = parseFloat(getComputedStyle(row).columnGap)
       const width = count > 999 ? 46 : count > 99 ? 40 : 34
-      setSlots(Math.floor((entry.contentRect.width + gap) / (width + gap)))
+      // Decide whether the shortcut is needed before reserving space for it.
+      for (const entry of entries) {
+        const capacity = Math.floor((entry.contentRect.width + gap) / (width + gap))
+        if (entry.target === container) setOverflow(count > capacity)
+        else setSlots(capacity)
+      }
     })
+    observer.observe(container)
     observer.observe(row)
     return () => observer.disconnect()
   }, [count])
   return (
-    <div className="navigator" ref={strip} role="group" aria-label={label}>
-      {pageNumbers(count, index, slots).map((i, key) =>
-        i === null ? (
-          <span aria-hidden="true" key={'gap' + key}>
-            …
-          </span>
-        ) : (
-          renderNumber(i)
-        ),
-      )}
+    <div className="questionNav">
+      <div className="navigator" ref={strip} role="group" aria-label={label}>
+        {pageNumbers(count, index, slots).map((i, key) =>
+          i === null ? (
+            <span aria-hidden="true" key={'gap' + key}>
+              …
+            </span>
+          ) : (
+            renderNumber(i)
+          ),
+        )}
+      </div>
+      {overflow && children}
     </div>
   )
 }
@@ -230,7 +244,7 @@ export function Quiz({
       savedAt: Date.now(),
     }
   }
-  const canResume = !exam && !!(run.topicMode || run.fullBank)
+  const canResume = resumable(run)
   function leave() {
     if (canResume) onSavePractice(snapshot())
     onExit()
@@ -256,7 +270,7 @@ export function Quiz({
   const reveal = stage === 'review' || (!exam && picked !== undefined)
   const answerLang = translated[q.id]?.lang ?? lang
   const foreign = picked !== undefined && answerLang !== current.lang
-  const title = run.ticket ? t('ticket') + ' №' + run.ticket : t(run.topic ?? run.mode)
+  const title = run.ticket ? ticketName(run.ticket, t) : t(run.topic ?? run.mode)
   const marked = saved.includes(q.id)
   const results: Record<number, boolean> = {}
   for (const item of questions)
@@ -565,17 +579,18 @@ export function Quiz({
           index={index}
           label={t('questionNumbers')}
           renderNumber={renderNumber}
-        />
-        <button
-          className="soft allNumbers"
-          aria-label={t('bank')}
-          title={t('bank')}
-          aria-haspopup="dialog"
-          onClick={() => setOverlay('bank')}
         >
-          <Grid3X3 />
-          <span>{t('bank')}</span>
-        </button>
+          <button
+            className="soft allNumbers"
+            aria-label={t('bank')}
+            title={t('bank')}
+            aria-haspopup="dialog"
+            onClick={() => setOverlay('bank')}
+          >
+            <Grid3X3 />
+            <span>{t('bank')}</span>
+          </button>
+        </QuestionStrip>
         <button
           className="primary ts-button"
           aria-label={t(nextLabel)}

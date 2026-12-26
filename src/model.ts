@@ -1,7 +1,14 @@
 import type { Language, Question } from './catalog'
 export type Mode = 'topics' | 'tickets' | 'random' | 'exam' | 'mistakes' | 'saved' | 'bank'
 export type Page =
-  'home' | 'lessons' | 'signs' | 'penalties' | 'progress' | 'autodrome' | Exclude<Mode, 'exam' | 'random'>
+  | 'home'
+  | 'lessons'
+  | 'signs'
+  | 'penalties'
+  | 'progress'
+  | 'autodrome'
+  | 'mixed-tests'
+  | Exclude<Mode, 'exam' | 'random'>
 export type TicketFilter = 'all' | 'fresh' | 'passed' | 'failed' | 'saved'
 export type TicketOrigin = {
   filter: TicketFilter
@@ -30,7 +37,13 @@ export type TopicOrigin = {
   scroll: number
 }
 export type TopicMode = 'next' | 'all' | 'random' | 'wrong' | 'unanswered'
-export type TestOptions = { language: Language; timed: boolean; shuffleAnswers: boolean }
+export const mixedSizes = [10, 20, 50, 100, 200, 500]
+export type TestOptions = {
+  language: Language
+  timed: boolean
+  shuffleAnswers: boolean
+  shuffleQuestions?: boolean
+}
 export type Run = {
   options?: TestOptions
   fullBank?: boolean
@@ -66,6 +79,8 @@ export function clearDraft() {
   if (history.state?.avtoDraft) history.replaceState(null, '')
 }
 export type Attempt = {
+  timed?: boolean
+  size?: number
   partial?: boolean
   topic?: Run['topic']
   mode: Mode
@@ -75,7 +90,10 @@ export type Attempt = {
   at: number
 }
 export const passPercent = 90
-export const isTimed = (run: Run) => run.mode === 'exam' || run.options?.timed === true
+export const isTimed = (run: Run) =>
+  run.mode === 'exam' || (run.options?.timed === true && !(run.mode === 'random' && run.ids.length === 500))
+export const resumable = (run: Run) =>
+  !isTimed(run) && !!(run.topicMode || run.fullBank || run.mode === 'random')
 export const durationMinutes = (count: number) => Math.ceil((count * 25) / 20)
 export const passingCount = (count: number) => Math.ceil((count * passPercent) / 100)
 export const clockText = (seconds: number) =>
@@ -116,6 +134,7 @@ export type Profile = {
   reading?: Reading
   imports?: string[]
   bankDrafts?: Partial<Record<Language, Draft>>
+  mixedDrafts?: Record<string, Draft>
   topicDrafts?: Draft[]
   savedTickets?: number[]
   ticketResults?: Record<number, Attempt>
@@ -184,22 +203,40 @@ function otherSessions(p: Profile, run: Run) {
     ) ?? []
   )
 }
+const mixedKey = (lang: Language, run: Run) => lang + '/' + run.ids.length
+export function mixedSessions(p: Profile, catalog: number[]) {
+  const known = new Set(catalog)
+  return Object.values(p.mixedDrafts ?? {})
+    .filter(
+      (d) =>
+        d.lang === p.lang &&
+        d.run.mode === 'random' &&
+        resumable(d.run) &&
+        d.run.ids[d.index] !== undefined &&
+        d.run.ids.every((id) => known.has(id)),
+    )
+    .sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
+}
 export function savePractice(p: Profile, value: Draft): Profile {
   if (value.lang !== p.lang) return p
   if (value.run.fullBank) {
     return { ...p, bankDrafts: { ...p.bankDrafts, [value.lang]: value } }
   }
-  if (!value.run.topicMode || (!value.index && !Object.keys(value.answers).length)) return p
+  if (!value.index && !Object.keys(value.answers).length) return p
+  if (value.run.mode === 'random' && resumable(value.run))
+    return { ...p, mixedDrafts: { ...p.mixedDrafts, [mixedKey(p.lang, value.run)]: value } }
+  if (!value.run.topicMode) return p
   return { ...p, topicDrafts: [value, ...otherSessions(p, value.run)] }
 }
 export function latestPractice(p: Profile, catalog: number[]) {
   const known = new Set(catalog)
-  return [...(p.topicDrafts ?? []), p.bankDrafts?.[p.lang]]
+  return [...(p.topicDrafts ?? []), p.bankDrafts?.[p.lang], ...mixedSessions(p, catalog)]
     .filter((d): d is Draft => {
       if (!d || d.lang !== p.lang || d.run.ids[d.index] === undefined) return false
       const { ids, mode, fullBank, topic, topicMode } = d.run
       const answered = Object.keys(d.answers).length
       if ((!answered && !d.index) || answered === ids.length) return false
+      if (mode === 'random') return true
       if (mode === 'bank' && fullBank)
         return ids.length === catalog.length && ids.every((id, i) => catalog[i] === id)
       return mode === 'topics' && !!topic && !!topicMode && ids.every((id) => known.has(id))
@@ -213,9 +250,15 @@ function addDaily(p: Profile, entries: number[]) {
 export function record(p: Profile, run: Run, answers: Record<number, boolean>): Profile {
   const entries = Object.keys(answers).map(Number)
   const exam = isTimed(run)
-  const savedPractice = !exam && (run.topicMode || run.fullBank)
+  const savedPractice = resumable(run)
+  let mixedDrafts = p.mixedDrafts
+  if (run.mode === 'random' && savedPractice) {
+    mixedDrafts = { ...mixedDrafts }
+    delete mixedDrafts[mixedKey(p.lang, run)]
+  }
   const partial = !exam && entries.length < run.ids.length
   const attempt = {
+    ...(run.mode === 'random' && { timed: exam, size: run.ids.length }),
     mode: run.mode,
     topic: run.topic,
     ticket: run.ticket,
@@ -230,6 +273,7 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>): 
     // Practice answers are saved on selection. A resumed quiz can contain older
     // answers that the learner has since corrected in another practice mode.
     bankDrafts: run.fullBank ? { ...p.bankDrafts, [p.lang]: undefined } : p.bankDrafts,
+    mixedDrafts,
     latest: savedPractice ? p.latest : { ...p.latest, ...answers },
     topicDrafts: run.topicMode && !exam ? otherSessions(p, run) : p.topicDrafts,
     completed: p.completed + 1,

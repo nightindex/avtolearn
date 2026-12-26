@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { ResetProgress } from './ResetProgress'
-import { quantity, type Text } from './i18n'
+import { quantity, ticketName, type Text } from './i18n'
 import {
   ticketStatus,
   passPercent,
@@ -85,7 +85,7 @@ export function Tickets({ tickets, bank, profile, t, start, save, resetTickets, 
   const image = next?.ids
     .map((id) => (bank.exceptions[next.id + ':' + id] ?? bank.items[id])?.image)
     .find(Boolean)
-  const name = (id: number) => t('ticket') + ' №' + id
+  const name = (id: number) => ticketName(id, t)
 
   // The quiz replaces this view. Restore the same viewport anchor even when a result changes its filter.
   useLayoutEffect(() => {
@@ -262,7 +262,7 @@ export function Tickets({ tickets, bank, profile, t, start, save, resetTickets, 
                 <button
                   className="primary ts-button"
                   data-launch="next"
-                  aria-label={t(suggestion.result ? 'retryTicket' : 'startTicket') + ' №' + next.id}
+                  aria-label={t(suggestion.result ? 'retryTicket' : 'startTicket') + ' · ' + name(next.id)}
                   onClick={(e) => launch(next, 'next', e.currentTarget)}
                 >
                   {suggestion.result ? (
