@@ -34,9 +34,11 @@ import {
   orderedAnswers,
   passingCount,
   type Draft,
+  type Page,
   type Run,
 } from './model'
 import { QuizResult } from './Results'
+import { autoHideScrollbar } from './scrollbar'
 import { QuestionImage, useUpcomingImages } from './QuestionImage'
 
 function pageNumbers(count: number, current: number, slots: number): (number | null)[] {
@@ -105,6 +107,7 @@ function QuestionStrip({
 }
 
 type Props = {
+  returnPage: Page
   owner?: string
   run: Run
   bank: Bank
@@ -121,6 +124,7 @@ type Props = {
 }
 
 export function Quiz({
+  returnPage,
   owner,
   run,
   bank,
@@ -407,6 +411,7 @@ export function Quiz({
   if (stage === 'result')
     return (
       <QuizResult
+        returnLabel={t(`return-${returnPage}`)}
         lang={current.lang}
         t={t}
         title={title}
@@ -509,6 +514,7 @@ export function Quiz({
       />
       <div
         className="panel question"
+        ref={autoHideScrollbar}
         key={current.lang + q.id}
         tabIndex={0}
         role="region"
@@ -664,7 +670,7 @@ export function Quiz({
                   <X />
                 </button>
               </div>
-              <div className="numberGrid" role="group" aria-label={t('questionNumbers')}>
+              <div className="numberGrid" ref={autoHideScrollbar} role="group" aria-label={t('questionNumbers')}>
                 {questions.map((_, i) => renderNumber(i))}
               </div>
             </>
@@ -771,7 +777,7 @@ export function Quiz({
                   <X />
                 </button>
               </div>
-              <div className="imageView" tabIndex={0} data-zoomed={zoomed}>
+              <div className="imageView" ref={autoHideScrollbar} tabIndex={0} data-zoomed={zoomed}>
                 <img src={zoomSrc} alt={t('img')} />
               </div>
             </>

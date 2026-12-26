@@ -31,6 +31,7 @@ import { QuestionList } from './QuestionList'
 import { Tickets } from './Tickets'
 import { Library } from './Library'
 import { Quiz } from './Quiz'
+import { autoHideScrollbar } from './scrollbar'
 import { readOptions, TestSetup } from './TestSetup'
 import { sample, read, type Bank, type Catalog } from './catalog'
 import { translate, quantity } from './i18n'
@@ -92,8 +93,6 @@ function App({ learner }: { learner: Learner }) {
   const [setup, setSetup] = useState<Run>()
   const preferenceKey = 'avtolearn.test.' + (owner ?? 'guest') + '.' + p.lang
   const [drawer, setDrawer] = useState(false)
-  const sidebarTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(sidebarTimer.current), [])
   const narrow = p.collapsed ?? false
   const [data, setData] = useState<Catalog>()
   const [bank, setBank] = useState<Bank>()
@@ -262,6 +261,7 @@ function App({ learner }: { learner: Learner }) {
       <main className="focus" data-mode={run.mode}>
         {warning}
         <Quiz
+          returnPage={page}
           owner={owner}
           key={attempt}
           run={run}
@@ -299,16 +299,7 @@ function App({ learner }: { learner: Learner }) {
   return (
     <div className={`app ${drawer ? 'show' : ''} ${narrow ? 'narrow' : ''}`}>
       {drawer && <button className="scrim" aria-label={t('close')} onClick={() => setDrawer(false)} />}
-      <aside
-        id="sidebar"
-        onScroll={({ currentTarget }) => {
-          currentTarget.dataset.scrolling = 'true'
-          window.clearTimeout(sidebarTimer.current)
-          sidebarTimer.current = window.setTimeout(() => {
-            delete currentTarget.dataset.scrolling
-          }, 700)
-        }}
-      >
+      <aside id="sidebar" ref={autoHideScrollbar}>
         <button
           aria-label={'AvtoLearn · ' + t('home')}
           title={t('home')}

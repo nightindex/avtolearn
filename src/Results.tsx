@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  ArrowLeft,
   ArrowRight,
   ChevronRight,
   ChartNoAxesCombined,
@@ -26,6 +27,7 @@ import {
 } from './model'
 import type { Text } from './i18n'
 import { AttemptRow } from './AttemptRow'
+import { autoHideScrollbar, usePageScrollbar } from './scrollbar'
 import './studyPages.css'
 
 const topics = { ...groups.topic_rules, ...groups.topic_safe, ...groups.topic_aid }
@@ -38,6 +40,7 @@ function topicsToReview(missed: Set<number>) {
 }
 
 export function QuizResult({
+  returnLabel,
   lang,
   t,
   title,
@@ -48,6 +51,7 @@ export function QuizResult({
   retry,
   exit,
 }: {
+  returnLabel: string
   lang: Profile['lang']
   t: Text
   title: string
@@ -58,6 +62,7 @@ export function QuizResult({
   retry: () => void
   exit: () => void
 }) {
+  usePageScrollbar()
   const exam = isTimed(run)
   const answered = Object.keys(results).length
   const unanswered = run.ids.filter((id) => results[id] === undefined)
@@ -132,7 +137,7 @@ export function QuizResult({
           <h2 id="mapTitle">{t('questionMap')}</h2>
           <span>{t('openAnswer')}</span>
         </div>
-        <div className="mapNumbers">
+        <div className="mapNumbers" ref={autoHideScrollbar}>
           {run.ids.map((id, i) => {
             const status = results[id] === undefined ? 'skipped' : results[id] ? 'right' : 'wrong'
             const label = [t('currentQuestion'), i + 1, t(status)].join(' ')
@@ -184,7 +189,8 @@ export function QuizResult({
           </button>
         )}
         <button className="text" onClick={exit}>
-          {t('back')}
+          <ArrowLeft size={18} aria-hidden="true" />
+          {returnLabel}
         </button>
       </div>
     </section>

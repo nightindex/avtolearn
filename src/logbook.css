@@ -32,51 +32,52 @@
       border-width: 3px;
       background-color: var(--accent);
     }
-    /* The viewport scrollbar can take its styles from either html or body. */
-    :root[data-login-scroll]::-webkit-scrollbar,
-    :root[data-login-scroll] body::-webkit-scrollbar {
-      background: var(--paper);
-    }
-    :root[data-login-scroll='idle']::-webkit-scrollbar-thumb,
-    :root[data-login-scroll='idle'] body::-webkit-scrollbar-thumb {
-      background-color: transparent;
-    }
   }
   @supports not selector(::-webkit-scrollbar) {
     :root {
       scrollbar-color: var(--scroll-thumb) transparent;
-    }
-    :root[data-login-scroll='idle'] {
-      scrollbar-color: transparent transparent;
     }
     * {
       scrollbar-width: thin;
     }
   }
 }
-/* Touchscreen laptops can use classic scrollbars even with a coarse primary pointer. */
+/* Keep the scrollbar gutter stable while the thumb is hidden, including on touch laptops. */
 @media (forced-colors: none) {
   @supports selector(::-webkit-scrollbar) {
     @media not (pointer: fine) {
-      #sidebar::-webkit-scrollbar {
+      [data-scrollbar]::-webkit-scrollbar,
+      :root[data-scrollbar] body::-webkit-scrollbar {
         width: 6px;
+        height: 6px;
       }
-      #sidebar::-webkit-scrollbar-thumb {
+      [data-scrollbar]::-webkit-scrollbar-thumb,
+      :root[data-scrollbar] body::-webkit-scrollbar-thumb {
+        min-height: 44px;
+        min-width: 44px;
         border-radius: 999px;
         background: var(--scroll-thumb);
       }
+      [data-scrollbar]::-webkit-scrollbar-corner {
+        background: transparent;
+      }
     }
-    #sidebar:not([data-scrolling])::-webkit-scrollbar-thumb {
+    :root[data-scrollbar]:has(.loginPage)::-webkit-scrollbar,
+    :root[data-scrollbar]:has(.loginPage) body::-webkit-scrollbar {
+      background: var(--paper);
+    }
+    [data-scrollbar='idle']::-webkit-scrollbar-thumb,
+    :root[data-scrollbar='idle'] body::-webkit-scrollbar-thumb {
       background-color: transparent;
     }
   }
   @supports not selector(::-webkit-scrollbar) {
-    #sidebar {
+    [data-scrollbar] {
       scrollbar-width: thin;
-      scrollbar-color: transparent transparent;
-    }
-    #sidebar[data-scrolling] {
       scrollbar-color: var(--scroll-thumb) transparent;
+    }
+    [data-scrollbar='idle'] {
+      scrollbar-color: transparent transparent;
     }
   }
 }
