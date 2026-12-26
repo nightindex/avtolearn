@@ -103,6 +103,25 @@ export function Login({ lang, dark, onLanguage, onTheme, enter }: Props) {
       document.title = "AvtoLearn";
     };
   }, [title]);
+  useEffect(() => {
+    const root = document.documentElement;
+    let timer: number | undefined;
+    function hideThumb() {
+      root.dataset.loginScroll = "idle";
+    }
+    function onScroll() {
+      if (root.dataset.loginScroll !== "active") root.dataset.loginScroll = "active";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(hideThumb, 700);
+    }
+    hideThumb();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+      delete root.dataset.loginScroll;
+    };
+  }, []);
   function switchTo(next: Mode) {
     setShow(false);
     setMode(next);

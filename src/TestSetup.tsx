@@ -192,14 +192,15 @@ export function TestSetup({
     >
       <div className="testSetup">
         <div className="between">
-          <h2 id="setupTitle">{run.ticket ? ticketName(run.ticket, t) : t(run.mode)}</h2>
+          <div className="setupHeading">
+            <h2 id="setupTitle">{run.ticket ? ticketName(run.ticket, t) : t(run.mode)}</h2>
+            {ticket && <p>{t('ticketSetupHint')}</p>}
+          </div>
           <button className="icon" onClick={close} aria-label={t('close')}>
             <X />
           </button>
         </div>
-        {ticket ? (
-          <p className="ticketSetupHint">{t('ticketSetupHint')}</p>
-        ) : (
+        {!ticket && (
           <div className="testFacts">
             <ListChecks />
             {quantity(count, t)}

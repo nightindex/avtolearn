@@ -34,6 +34,13 @@
       border-width: 3px;
       background-color: var(--accent);
     }
+    /* The viewport scrollbar can take its styles from either html or body. */
+    :root[data-login-scroll]::-webkit-scrollbar,
+    :root[data-login-scroll] body::-webkit-scrollbar {
+      background: var(--paper);
+    }
+    :root[data-login-scroll='idle']::-webkit-scrollbar-thumb,
+    :root[data-login-scroll='idle'] body::-webkit-scrollbar-thumb,
     #sidebar:not([data-scrolling])::-webkit-scrollbar-thumb {
       background-color: transparent;
     }
@@ -43,6 +50,7 @@
     aside {
       scrollbar-color: var(--scroll-thumb) transparent;
     }
+    :root[data-login-scroll='idle'],
     #sidebar:not([data-scrolling]) {
       scrollbar-color: transparent transparent;
     }
