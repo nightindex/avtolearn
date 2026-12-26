@@ -16,6 +16,7 @@ import {
   Flag,
 } from 'lucide-react'
 import { SignGroups } from './Library'
+import { usePageScrollbar } from './scrollbar'
 import { day, latestPractice, mistakes, type Draft, type Profile, type Page } from './model'
 import { quantity, type Text } from './i18n'
 import type { Catalog } from './catalog'
@@ -30,6 +31,7 @@ type Props = {
   resume: (draft: Draft) => void
 }
 export function Home({ t, data, p, go, exam, editGoal, resume }: Props) {
+  usePageScrollbar()
   const paused = latestPractice(p, data.ids)
   const answered = paused ? Object.keys(paused.answers).length : 0
   const percent = paused ? Math.min(99, Math.round((100 * answered) / paused.run.ids.length)) : 0
