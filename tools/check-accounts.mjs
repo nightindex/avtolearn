@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { mergeProfiles, importGuest } from '../src/merge.ts'
 import { sample } from '../src/catalog.ts'
+import { durationText, translate } from '../src/i18n.ts'
 import {
+  attemptStats,
+  clockText,
+  limitHistory,
   emptyProfile,
   evaluatePractice,
   explanationText,
@@ -68,6 +72,21 @@ for (const lang of ['ru', 'uz', 'uz-cyrl']) {
 const early = record(base, examRun, { 1: true })
 assert.equal(early.attempts[0].total, 20)
 assert.equal(early.attempts[0].score, 1)
+assert.deepEqual(attemptStats(early.attempts[0]), {
+  answered: 1,
+  size: 20,
+  timed: true,
+  accuracy: 100,
+  score: 5,
+})
+assert.equal(attemptStats(record(base, examRun, {}).attempts[0]).accuracy, undefined)
+assert.equal(attemptStats({ mode: 'exam', total: 20, score: 1 }).answered, undefined)
+assert.equal(attemptStats({ mode: 'random', partial: true, total: 1, score: 1 }).size, undefined)
+assert.equal(clockText(15000), '4:10:00')
+assert.equal(clockText(3599), '59:59')
+assert.equal(durationText(125, translate('ru')), '2 ч 5 мин')
+assert.equal(durationText(250, translate('uz')), '4 soat 10 daq')
+assert.equal(durationText(60, translate('uz-cyrl')), '1 соат')
 assert.deepEqual(early.latest, { 1: true })
 assert.deepEqual(early.daily.ids, [1])
 assert.deepEqual(early.mistakeIds, [])
@@ -101,7 +120,10 @@ assert.deepEqual(mixedSizes.slice(0, -1).map(durationMinutes), [13, 25, 63, 125,
 for (const count of mixedSizes) {
   const ids = sample(pool, count, false)
   assert.equal(new Set(ids).size, count)
-  assert.deepEqual(ids, [...ids].sort((a, b) => a - b))
+  assert.deepEqual(
+    ids,
+    [...ids].sort((a, b) => a - b),
+  )
   assert.equal(isTimed({ mode: 'random', ids, options: timed.options }), count !== 500)
 }
 const marathon = { ...topic, run: { mode: 'random', ids: pool.slice(0, 500) } }
@@ -119,6 +141,30 @@ assert.equal(studiedMix.attempts[0].total, 1)
 assert.equal(studiedMix.attempts[0].size, 10)
 assert.equal(studiedMix.latest[1], true)
 assert.deepEqual(mixedSessions(studiedMix, pool), [marathon])
+const savedResult = record(mixed, marathon.run, { 1: true }, marathon).attempts[0]
+assert.deepEqual(attemptStats(savedResult), {
+  answered: 1,
+  size: 500,
+  timed: false,
+  accuracy: 100,
+  score: 100,
+})
+assert.deepEqual(savedResult.review.wrong, [])
+assert.deepEqual(savedResult.review.answers, marathon.answers)
+const withErrors = record(base, quick.run, { 1: false }, quick).attempts[0]
+assert.deepEqual(withErrors.review.wrong, [1])
+const attempts = Array.from({ length: 110 }, (_, at) => ({ ...savedResult, at }))
+const limited = limitHistory(attempts)
+assert.equal(limited.length, 100)
+assert.equal(limited.filter((a) => a.review).length, 10)
+assert.equal(limited[10].answered, 1)
+const combined = mergeProfiles(
+  base,
+  { ...base, attempts: attempts.slice(0, 8) },
+  { ...base, attempts: attempts.slice(8, 16) },
+)
+assert.equal(combined.attempts.filter((a) => a.review).length, 10)
+assert.equal(combined.attempts[0].at, 15)
 
 const a = {
   ...base,

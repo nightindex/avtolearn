@@ -28,7 +28,7 @@
   padding: 22px var(--space) 0;
   overflow: hidden;
   color: var(--brand);
-  min-height: 680px;
+  min-height: min(680px, 100svh);
 }
 .loginStory::after {
   content: '';
@@ -271,7 +271,7 @@
     padding-inline: 30px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px) and ((width < 480px) or (height > 500px)) {
   main.loginPage {
     display: block;
     --space: clamp(18px, 5vw, 35px);
@@ -350,41 +350,111 @@
   .loginLabel {
     margin-top: 16px;
   }
+  @media (min-height: 741px) {
+    .loginPage:has(.loginForm[data-email='false']) .loginStory {
+      height: clamp(200px, 28svh, 260px);
+    }
+    .loginPage:has(.loginForm[data-email='false']) .loginStory::after {
+      background-size: min(100%, 540px) auto;
+    }
+    .loginPage:has(.loginForm[data-email='false']) .loginBody {
+      padding-top: clamp(32px, 6svh, 64px);
+    }
+  }
+  @media (max-height: 740px) {
+    .loginBody {
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+    .loginForm h1 {
+      font-size: 25px;
+      margin-bottom: 12px;
+    }
+    .loginOr,
+    .loginSwitch {
+      margin-block: 10px;
+    }
+  }
+  @media (max-height: 700px) {
+    .loginStory {
+      height: 138px;
+      padding-top: 6px;
+    }
+    .loginPitch h2 {
+      font-size: 16px;
+    }
+    .loginStory::after {
+      background-size: min(90%, 358px) auto;
+    }
+  }
+  @media (max-height: 630px) {
+    .loginPage:has(.loginForm[data-email='true']) .loginStory {
+      height: 68px;
+      background: var(--paper);
+    }
+    .loginPage:has(.loginForm[data-email='true']) .loginStory::after,
+    .loginPage:has(.loginForm[data-email='true']) .loginPitch {
+      display: none;
+    }
+  }
 }
-@media (max-width: 760px) and (max-height: 740px) {
-  .loginBody {
-    padding-top: 12px;
-    padding-bottom: 12px;
+@media (min-width: 480px) and (max-height: 500px) {
+  main.loginPage {
+    --space: clamp(16px, 3vw, 32px);
+    grid-template-columns: 42% minmax(0, 1fr);
   }
-  .loginForm h1 {
-    font-size: 25px;
-    margin-bottom: 12px;
-  }
-  .loginOr,
-  .loginSwitch {
-    margin-block: 10px;
-  }
-}
-@media (max-width: 760px) and (max-height: 700px) {
   .loginStory {
-    height: 138px;
     padding-top: 6px;
-  }
-  .loginPitch h2 {
-    font-size: 16px;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100svh;
   }
   .loginStory::after {
-    background-size: min(90%, 358px) auto;
+    min-height: 0;
+    max-height: min(47svh, 27vw);
   }
-}
-@media (max-width: 760px) and (max-height: 630px) {
-  .loginStory {
-    height: 68px;
-    background: var(--paper);
+  .loginPage .brand {
+    min-height: 44px;
+    font-size: 22px;
   }
-  .loginStory::after,
+  .loginPage .brand span {
+    width: 34px;
+    height: 34px;
+  }
   .loginPitch {
+    padding: 10px 0;
+  }
+  .loginPitch h2 {
+    font-size: clamp(18px, 3vw, 28px);
+  }
+  .loginPitch p {
     display: none;
+  }
+  .loginTools {
+    top: 6px;
+  }
+  .loginBody {
+    padding: 56px var(--space) 12px;
+  }
+  .loginForm h1 {
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+  .loginForm :is(.loginAvailability, .loginBenefit) {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+  .loginGoogle,
+  .loginForm .primary {
+    min-height: 44px;
+  }
+  .loginGuest {
+    padding-top: 6px;
+  }
+  .loginBody .loginForm[data-email='false'] .loginGuest {
+    margin-top: 10px;
   }
 }
 @media (max-width: 370px) {

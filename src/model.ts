@@ -45,6 +45,7 @@ export type TestOptions = {
   shuffleQuestions?: boolean
 }
 export type Run = {
+  replay?: AttemptReview
   options?: TestOptions
   fullBank?: boolean
   topicMode?: TopicMode
@@ -78,7 +79,14 @@ export function draft(lang: Language, owner?: string): Draft | undefined {
 export function clearDraft() {
   if (history.state?.avtoDraft) history.replaceState(null, '')
 }
+export type AttemptReview = Pick<Draft, 'answers' | 'lang' | 'examLang' | 'seed' | 'translated'> & {
+  ids: number[]
+  elapsed: number
+  wrong: number[]
+}
 export type Attempt = {
+  review?: AttemptReview
+  answered?: number
   timed?: boolean
   size?: number
   partial?: boolean
@@ -96,8 +104,34 @@ export const resumable = (run: Run) =>
   !isTimed(run) && !!(run.topicMode || run.fullBank || run.mode === 'random')
 export const durationMinutes = (count: number) => Math.ceil((count * 25) / 20)
 export const passingCount = (count: number) => Math.ceil((count * passPercent) / 100)
-export const clockText = (seconds: number) =>
-  String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
+export function clockText(seconds: number) {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  return (
+    (hours ? hours + ':' : '') +
+    String(minutes).padStart(2, '0') +
+    ':' +
+    String(seconds % 60).padStart(2, '0')
+  )
+}
+
+// Bound the saved answers separately from the smaller summaries, including after device sync.
+export function limitHistory(attempts: Attempt[]) {
+  return attempts.slice(0, 100).map((attempt, i) => {
+    if (i < 10 || !attempt.review) return attempt
+    const { review, ...summary } = attempt
+    return summary
+  })
+}
+export function attemptStats(a: Attempt) {
+  // Legacy timed attempts only kept the score denominator, never the number attempted.
+  const answered = a.answered ?? (a.partial || a.timed === false ? a.total : undefined)
+  const size = a.size ?? (a.partial ? undefined : a.total)
+  const timed = a.timed ?? (a.mode === 'exam' ? true : a.partial ? false : undefined)
+  const accuracy = answered ? Math.round((100 * a.score) / answered) : undefined
+  const score = a.total ? Math.round((100 * a.score) / a.total) : undefined
+  return { answered, size, timed, accuracy, score }
+}
 
 // Some choices refer to the other answers by position. Keep the whole set intact.
 const referencesOptions =
@@ -247,7 +281,7 @@ function addDaily(p: Profile, entries: number[]) {
   const date = day()
   return { date, ids: [...new Set([...(p.daily.date === date ? p.daily.ids : []), ...entries])] }
 }
-export function record(p: Profile, run: Run, answers: Record<number, boolean>): Profile {
+export function record(p: Profile, run: Run, answers: Record<number, boolean>, snapshot?: Draft): Profile {
   const entries = Object.keys(answers).map(Number)
   const exam = isTimed(run)
   const savedPractice = resumable(run)
@@ -258,7 +292,9 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>): 
   }
   const partial = !exam && entries.length < run.ids.length
   const attempt = {
-    ...(run.mode === 'random' && { timed: exam, size: run.ids.length }),
+    timed: exam,
+    size: run.ids.length,
+    answered: entries.length,
     mode: run.mode,
     topic: run.topic,
     ticket: run.ticket,
@@ -267,9 +303,20 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>): 
     partial,
     at: Date.now(),
   }
+  const wrong = entries.filter((id) => answers[id] === false)
+  const review: AttemptReview | undefined = snapshot && {
+    ids: run.ids,
+    answers: snapshot.answers,
+    lang: snapshot.lang,
+    examLang: snapshot.examLang,
+    translated: snapshot.translated,
+    elapsed: Math.floor((snapshot.elapsedMs ?? 0) / 1000),
+    seed: snapshot.seed,
+    wrong,
+  }
   return {
     ...p,
-    mistakeIds: [...new Set([...p.mistakeIds, ...entries.filter((id) => answers[id] === false)])],
+    mistakeIds: [...new Set([...p.mistakeIds, ...wrong])],
     // Practice answers are saved on selection. A resumed quiz can contain older
     // answers that the learner has since corrected in another practice mode.
     bankDrafts: run.fullBank ? { ...p.bankDrafts, [p.lang]: undefined } : p.bankDrafts,
@@ -278,7 +325,7 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>): 
     topicDrafts: run.topicMode && !exam ? otherSessions(p, run) : p.topicDrafts,
     completed: p.completed + 1,
     ticketResults: run.ticket && !partial ? { ...p.ticketResults, [run.ticket]: attempt } : p.ticketResults,
-    attempts: [attempt, ...p.attempts].slice(0, 100),
+    attempts: limitHistory([{ ...attempt, review }, ...p.attempts]),
     daily: savedPractice ? p.daily : addDaily(p, entries),
   }
 }

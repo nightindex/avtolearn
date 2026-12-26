@@ -24,7 +24,8 @@ import {
   type Profile,
   type Run,
 } from './model'
-import { ticketName, type Text } from './i18n'
+import type { Text } from './i18n'
+import { AttemptRow } from './AttemptRow'
 import './studyPages.css'
 
 const topics = { ...groups.topic_rules, ...groups.topic_safe, ...groups.topic_aid }
@@ -59,19 +60,22 @@ export function QuizResult({
 }) {
   const exam = isTimed(run)
   const answered = Object.keys(results).length
-  const skipped = run.ids.length - answered
+  const unanswered = run.ids.filter((id) => results[id] === undefined)
+  const skipped = unanswered.length
   const correct = Object.values(results).filter(Boolean).length
   const total = exam ? run.ids.length : answered
   const graded = exam || (!!run.ticket && !skipped)
   const verdict = ticketStatus(correct, total)
-  const missed = run.ids.filter((id) => (exam ? results[id] !== true : results[id] === false))
+  const missed = run.ids.filter((id) => results[id] === false)
+  const partial = !exam && skipped > 0
+  const primaryReview = missed.length ? missed : skipped ? unanswered : undefined
   const focus = topicsToReview(new Set(missed))
   const heading =
     run.mode === 'exam'
       ? t(verdict === 'passed' ? 'examPassed' : 'examFailed')
       : graded
         ? t(verdict)
-        : t(run.ticket ? 'incompleteTicket' : 'result')
+        : t(run.ticket ? 'incompleteTicket' : partial ? 'partialResult' : 'result')
   return (
     <section lang={lang} className="panel result" aria-labelledby="resultTitle">
       {run.mode !== 'exam' && <p>{title}</p>}
@@ -83,9 +87,20 @@ export function QuizResult({
         )}
         {heading}
       </h1>
-      <div className="resultScore">
-        {correct} / {total} <span>· {Math.round((correct * 100) / total)}%</span>
-      </div>
+      {partial ? (
+        <div className="partialScore">
+          <div className="resultScore">
+            <small>{t('answered')}</small> {answered} / {run.ids.length}
+          </div>
+          <p>
+            {t('answerAccuracy')} <b>{answered ? Math.round((correct * 100) / answered) + '%' : '—'}</b>
+          </p>
+        </div>
+      ) : (
+        <div className="resultScore">
+          {correct} / {total} <span>· {Math.round((correct * 100) / total)}%</span>
+        </div>
+      )}
       {graded && (
         <p>
           {t('passRequirement')
@@ -148,15 +163,22 @@ export function QuizResult({
         </div>
       )}
       <div className="actions">
-        <button className="primary" onClick={() => review(missed.length ? missed : undefined)}>
-          {t(missed.length ? 'reviewErrors' : 'review')} <ArrowRight />
+        <button className="primary" onClick={() => review(primaryReview)}>
+          {t(missed.length ? 'reviewErrors' : skipped ? 'reviewSkipped' : 'review')} <ArrowRight />
         </button>
-        <button className="soft" onClick={retry}>
-          {t(run.mode === 'exam' ? 'retryExam' : 'retry')}
-        </button>
+        {missed.length > 0 && skipped > 0 && (
+          <button className="soft" onClick={() => review(unanswered)}>
+            {t('reviewSkipped')}
+          </button>
+        )}
+        {!run.replay && (
+          <button className="soft" onClick={retry}>
+            {t(run.mode === 'exam' ? 'retryExam' : 'retry')}
+          </button>
+        )}
       </div>
       <div className="resultLinks">
-        {missed.length > 0 && (
+        {primaryReview && primaryReview.length < run.ids.length && (
           <button className="text" onClick={() => review()}>
             {t('review')}
           </button>
@@ -194,16 +216,6 @@ export function Results({
   const resume =
     saved?.run.ids.length === ids.length && saved.run.ids.every((id, i) => ids[i] === id) ? saved : undefined
   const focus = topicsToReview(new Set(latest.filter((id) => !p.latest[id])))
-  const date = new Intl.DateTimeFormat(
-    p.lang === 'ru' ? 'ru-RU' : p.lang === 'uz' ? 'uz-Latn-UZ' : 'uz-Cyrl-UZ',
-    {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    },
-  )
   return (
     <section className="resultsBook">
       <div className="progressHero">
@@ -301,6 +313,7 @@ export function Results({
         )}
       </div>
       {p.completed > p.attempts.length && <p className="muted">{t('historyLimit')}</p>}
+      {history.some((a) => a.review) && <p className="muted">{t('historyDetails')}</p>}
       <div className="panel bookRows">
         {!history.length && (
           <div className="bookEmpty">
@@ -312,25 +325,9 @@ export function Results({
             </button>
           </div>
         )}
-        {history.slice(0, limit).map((a) => {
-          const percent = Math.round((100 * a.score) / a.total)
-          return (
-            <div className="resultLine" key={a.at}>
-              <div>
-                <strong>{a.ticket ? ticketName(a.ticket, t) : t(a.topic ?? a.mode)}</strong>
-                <time>
-                  {date.format(a.at)}
-                  {a.partial && ' · ' + t('partialPractice')}
-                </time>
-              </div>
-              <span>
-                {a.score} / {a.total}
-              </span>
-              <progress value={a.score} max={a.total} aria-label={t('right')} />
-              <b>{percent}%</b>
-            </div>
-          )
-        })}
+        {history.slice(0, limit).map((a) => (
+          <AttemptRow key={a.at} attempt={a} t={t} lang={p.lang} catalog={ids} open={run} />
+        ))}
       </div>
       {history.length > limit && (
         <button className="studyMore" onClick={() => setLimit(limit + 10)}>

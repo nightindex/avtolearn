@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Clock3, Eye, Flag, ListChecks, Play, Shuffle, X } from 'lucide-react'
 import type { Language } from './catalog'
-import { languages, quantity, ticketName, type Text } from './i18n'
+import { durationText, languages, quantity, ticketName, type Text } from './i18n'
 import { durationMinutes, mixedSizes, passingCount, type Run, type TestOptions } from './model'
 import './testSetup.css'
 
@@ -171,7 +171,7 @@ export function TestSetup({
           {timed && (
             <>
               <Clock3 />
-              {durationMinutes(count)} {t('minShort')}
+              {durationText(durationMinutes(count), t)}
             </>
           )}
         </div>

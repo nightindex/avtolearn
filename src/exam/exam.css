@@ -109,6 +109,84 @@
   border-radius: 14px;
   overflow: hidden;
   background: var(--bg);
+  container-type: inline-size;
+}
+.sceneButton img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+.sceneButton[data-state='ready'] img {
+  opacity: 1;
+}
+.sceneButton[data-state='loading'] {
+  background: var(--track);
+}
+.sceneLoading {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  opacity: 0.5;
+}
+.sceneButton[data-state='error'] {
+  cursor: pointer;
+}
+.sceneRetry {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: clamp(3px, 2cqw, 12px);
+  padding-inline: 6px;
+  font-size: clamp(12px, 4cqw, 16px);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--muted);
+}
+.sceneRetry small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: inherit;
+}
+.sceneRetry small svg {
+  width: 1em;
+  height: 1em;
+}
+@container (max-width: 220px) {
+  .sceneRetry > svg {
+    display: none;
+  }
+}
+@media (max-height: 410px) {
+  .sceneRetry > svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sceneButton[data-state='loading']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 20%, var(--paper), transparent 80%);
+    opacity: 0.55;
+    animation: sceneShimmer 1.5s ease-in-out infinite;
+  }
+  .sceneButton[data-state='ready'] img {
+    transition: opacity 160ms ease-out;
+  }
+}
+@keyframes sceneShimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 .sceneBrand {
   container-type: inline-size;
@@ -210,6 +288,15 @@
 }
 .quizDialog .primary {
   width: auto;
+}
+.quizDialog .pausePractice .actions button {
+  width: 100%;
+  max-width: none;
+  min-height: 44px;
+  text-align: center;
+}
+.quizDialog .pausePractice p {
+  margin: 12px 0 0;
 }
 .imageDialog {
   width: min(96vw, 1600px);
@@ -597,7 +684,7 @@
     font-size: 14px;
   }
 }
-@media (max-width: 810px) {
+@media (max-width: 810px) and ((width < 480px) or (height > 500px)) {
   .examTop {
     flex-wrap: wrap;
     gap: 4px 10px;
@@ -622,8 +709,12 @@
     margin: 0;
   }
 }
+@media (max-width: 480px), (max-width: 530px) and (max-height: 500px) {
+  .examTools .fullToggle {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
-  .examTools .fullToggle,
   .examFinish svg,
   .examExit svg {
     display: none;
@@ -656,7 +747,7 @@
     font-size: 18px;
   }
 }
-@media (max-width: 650px) and (max-height: 730px) {
+@media (max-width: 650px) and (max-height: 730px), (max-height: 500px) {
   .question .split {
     gap: 10px;
   }
@@ -694,7 +785,45 @@
   }
 }
 
-@media (max-width: 650px) {
+@media (min-width: 480px) and (max-height: 500px) {
+  .examTop {
+    padding-block: 2px;
+    gap: 6px;
+  }
+  .examName {
+    font-size: clamp(12px, 2.3vw, 14px);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .split .scene {
+    max-height: 44dvh;
+  }
+  .question .split.withScene {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+@media (min-width: 480px) and (max-width: 720px) and (max-height: 500px) {
+  .examFinish svg,
+  .examExit svg,
+  .examClock svg {
+    display: none;
+  }
+  .examTools button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 560px) and (max-height: 500px) {
+  .examTools .examLanguage svg {
+    display: none;
+  }
+  .examTools .examFinish {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 650px) and ((width < 480px) or (height > 500px)) {
   .question .split.withScene {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     grid-template-rows: auto auto;
@@ -704,9 +833,6 @@
     grid-row: 1;
     top: 4px;
     border-radius: 9px;
-  }
-  .withScene .scene {
-    border-radius: inherit;
   }
   .withScene .answers {
     grid-column: 1 / -1;

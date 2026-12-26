@@ -1,4 +1,4 @@
-import type { Profile, Draft, Reading } from './model'
+import { limitHistory, type Profile, type Draft, type Reading } from './model.ts'
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 function union<T>(a: T[] = [], b: T[] = []) {
@@ -52,7 +52,7 @@ export function mergeProfiles(base: Profile, local: Profile, remote: Profile): P
     topicDrafts: Object.values(
       changes(sessions(base.topicDrafts), sessions(local.topicDrafts), sessions(remote.topicDrafts)),
     ),
-    attempts: history.sort((a, b) => b.at - a.at).slice(0, 100),
+    attempts: limitHistory(history.sort((a, b) => b.at - a.at)),
     completed: Math.max(remote.completed + unique.length, local.completed),
     daily: {
       date: today,

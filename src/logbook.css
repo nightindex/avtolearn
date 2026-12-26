@@ -668,3 +668,38 @@ button.panel:hover {
     height: 26px;
   }
 }
+@media (min-width: 480px) and (max-width: 1000px) and (max-height: 500px) {
+  header {
+    height: 54px;
+  }
+  .workspace main {
+    padding-block: 12px calc(76px + env(safe-area-inset-bottom));
+  }
+  .dock button {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .hero {
+    min-height: 164px;
+    padding: 18px 4%;
+    align-items: center;
+  }
+  .heroCopy {
+    gap: 8px;
+    max-width: 56%;
+  }
+  .hero h1 {
+    font-size: clamp(22px, 4.4cqw, 28px);
+  }
+  .hero .primary {
+    margin-top: 4px;
+    padding: 10px 16px;
+  }
+  .hero:before {
+    width: min(83%, 490px);
+    mask-image:
+      linear-gradient(105deg, transparent 42%, black 52%),
+      linear-gradient(to top, black 90%, transparent);
+  }
+}

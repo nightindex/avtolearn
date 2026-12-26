@@ -19,6 +19,7 @@ import {
   ZoomOut,
   X,
   CircleCheck,
+  CircleDashed,
   CircleX,
 } from 'lucide-react'
 import { read, media, type Bank, type Language } from './catalog'
@@ -36,6 +37,7 @@ import {
   type Run,
 } from './model'
 import { QuizResult } from './Results'
+import { QuestionImage, useUpcomingImages } from './QuestionImage'
 
 function pageNumbers(count: number, current: number, slots: number): (number | null)[] {
   const range = (start: number, size: number) => Array.from({ length: size }, (_, i) => start + i)
@@ -114,7 +116,7 @@ type Props = {
   onSavePractice: (value: Draft) => void
   onExit: () => void
   onEvaluate: (id: number, correct: boolean) => void
-  onFinish: (answers: Record<number, boolean>) => void
+  onFinish: (answers: Record<number, boolean>, snapshot: Draft) => void
   retry: () => void
 }
 
@@ -133,14 +135,23 @@ export function Quiz({
   onFinish,
   retry,
 }: Props) {
-  const [resume] = useState(() => draft(lang, owner))
+  const { replay } = run
+  const [resume] = useState(() => (replay ? undefined : draft(lang, owner)))
   const exam = isTimed(run)
   const [seed] = useState(() =>
-    resume ? resume.seed : run.options?.shuffleAnswers ? Math.floor(Math.random() * 4294967296) : undefined,
+    replay
+      ? replay.seed
+      : resume
+        ? resume.seed
+        : run.options?.shuffleAnswers
+          ? Math.floor(Math.random() * 4294967296)
+          : undefined,
   )
   const [contrast, setContrast] = useState(false)
-  const [translated, setTranslated] = useState(resume?.translated ?? {})
-  const [requested, setRequested] = useState(resume?.examLang ?? run.options?.language ?? lang)
+  const [translated, setTranslated] = useState(replay?.translated ?? resume?.translated ?? {})
+  const [requested, setRequested] = useState(
+    replay?.examLang ?? resume?.examLang ?? run.options?.language ?? lang,
+  )
   const [current, setCurrent] = useState({ lang, bank })
   const [languageError, setLanguageError] = useState(false)
   const pending = requested !== current.lang
@@ -165,13 +176,13 @@ export function Quiz({
     }
   }, [requested, current.lang, pending, bank, lang, run])
   const [index, setIndex] = useState(resume?.index ?? 0)
-  const [answers, setAnswers] = useState<Record<number, number>>(resume?.answers ?? {})
-  const [stage, setStage] = useState<'quiz' | 'result' | 'review'>('quiz')
+  const [answers, setAnswers] = useState<Record<number, number>>(replay?.answers ?? resume?.answers ?? {})
+  const [stage, setStage] = useState<'quiz' | 'result' | 'review'>(replay ? 'result' : 'quiz')
   const [reviewIds, setReviewIds] = useState<number[]>()
   const duration = durationMinutes(run.ids.length) * 60000
   const [until] = useState(() => resume?.until ?? Date.now() + duration)
   const [started] = useState(() => (exam ? until - duration : Date.now() - (resume?.elapsedMs ?? 0)))
-  const [elapsed, setElapsed] = useState(0)
+  const [elapsed, setElapsed] = useState(replay?.elapsed ?? 0)
   const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((until - Date.now()) / 1000)))
   const [overlay, setOverlay] = useState<
     'leave' | 'image' | 'submitExam' | 'examTools' | 'lang' | 'bank' | null
@@ -219,6 +230,7 @@ export function Quiz({
     }
   }
   const [zoomed, setZoomed] = useState(false)
+  const [zoomSrc, setZoomSrc] = useState<string>()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (overlay) dialog.current?.showModal()
@@ -265,28 +277,36 @@ export function Quiz({
   const ids = stage === 'review' && reviewIds ? reviewIds : run.ids
   const questions = ids.map((id) => lookup(current.bank, id))
   const q = questions[index]
+  const preload = stage !== 'result' && !pending
+  useUpcomingImages(
+    preload ? questions[index + 1]?.image : undefined,
+    preload ? questions[index + 2]?.image : undefined,
+  )
   const choices = orderedAnswers(q, seed)
   const picked = answers[q.id]
   const reveal = stage === 'review' || (!exam && picked !== undefined)
-  const answerLang = translated[q.id]?.lang ?? lang
+  const answerLang = translated[q.id]?.lang ?? replay?.lang ?? lang
   const foreign = picked !== undefined && answerLang !== current.lang
   const title = run.ticket ? ticketName(run.ticket, t) : t(run.topic ?? run.mode)
   const marked = saved.includes(q.id)
   const results: Record<number, boolean> = {}
+  const archivedWrong = replay && new Set(replay.wrong)
   for (const item of questions)
     if (answers[item.id] !== undefined)
       // Answer IDs, option counts and order vary across translations.
-      results[item.id] =
-        translated[item.id]?.correct ??
-        lookup(bank, item.id).answers.some((a) => a.id === answers[item.id] && a.correct)
+      results[item.id] = archivedWrong
+        ? !archivedWrong.has(item.id)
+        : (translated[item.id]?.correct ??
+          lookup(bank, item.id).answers.some((a) => a.id === answers[item.id] && a.correct))
   const answered = Object.keys(results).length
   const earlyFail = exam && answered < passingCount(run.ids.length)
   function finish() {
-    if (finished.current) return
+    if (replay || finished.current) return
     finished.current = true
-    setElapsed(Math.floor(elapsedMs() / 1000))
+    const final = snapshot()
+    setElapsed(Math.floor((final.elapsedMs ?? 0) / 1000))
     setOverlay(null)
-    onFinish(results)
+    onFinish(results, final)
     setStage('result')
     window.scrollTo(0, 0)
   }
@@ -315,16 +335,23 @@ export function Quiz({
     setAnswers((a) => ({ ...a, [q.id]: id }))
   }
   const complete = answered === questions.length
+  const canPause = canResume && !complete && (answered > 0 || index > 0)
+  const pausing = overlay === 'leave' && canPause
+  const reviewing = stage === 'review'
   const last = index === questions.length - 1
   const missingIndex = questions.findIndex((item) => answers[item.id] === undefined)
   const finishing = stage === 'review' ? last : complete || (last && missingIndex === index)
-  const nextLabel = finishing
-    ? 'finish'
-    : last && missingIndex !== index
-      ? 'missing'
-      : !reveal && picked === undefined
-        ? 'skip'
-        : 'next'
+  const nextLabel = reviewing
+    ? last
+      ? 'result'
+      : 'next'
+    : finishing
+      ? 'finish'
+      : last && missingIndex !== index
+        ? 'missing'
+        : !reveal && picked === undefined
+          ? 'skip'
+          : 'next'
   function advance() {
     if (finishing) {
       if (stage === 'review') setStage('result')
@@ -335,7 +362,7 @@ export function Quiz({
     function key(e: KeyboardEvent) {
       if (
         e.target instanceof HTMLVideoElement ||
-        stage !== 'quiz' ||
+        stage === 'result' ||
         overlay ||
         e.repeat ||
         e.metaKey ||
@@ -396,11 +423,13 @@ export function Quiz({
           <span />
           AvtoLearn
         </div>
-        <strong className="examName">{stage === 'review' && reviewIds ? t('reviewErrors') : title}</strong>
+        <strong className="examName">
+          {reviewing && reviewIds ? t(picked === undefined ? 'reviewSkipped' : 'reviewErrors') : title}
+        </strong>
         <span className="completion">
-          {t('answered')}{' '}
+          {t(reviewing ? 'currentQuestion' : 'answered')}{' '}
           <b>
-            {answered} / {questions.length}
+            {reviewing ? index + 1 : answered} / {questions.length}
           </b>
         </span>
         {exam && stage === 'quiz' && (
@@ -467,7 +496,11 @@ export function Quiz({
           <X />
         </button>
       )}
-      <progress aria-label={t('answered')} value={answered} max={questions.length} />
+      <progress
+        aria-label={t(reviewing ? 'currentQuestion' : 'answered')}
+        value={reviewing ? index + 1 : answered}
+        max={questions.length}
+      />
       <div
         className="panel question"
         key={current.lang + q.id}
@@ -510,19 +543,15 @@ export function Quiz({
         <div className="split withScene" data-stack={size || q.title.length > 38}>
           <h2 id="questionTitle">{q.title}</h2>
           {q.image ? (
-            <button
-              className="sceneButton"
-              aria-label={t('enlarge')}
-              onClick={() => {
+            <QuestionImage
+              file={q.image}
+              t={t}
+              enlarge={(src) => {
+                setZoomSrc(src)
                 setZoomed(false)
                 setOverlay('image')
               }}
-            >
-              <img className="scene" src={media(q.image)} alt={t('img')} />
-              <span>
-                <ZoomIn />
-              </span>
-            </button>
+            />
           ) : (
             <div className="scene sceneBrand" aria-hidden="true">
               <span className="questionBrand">AvtoLearn</span>
@@ -550,8 +579,10 @@ export function Quiz({
         </div>
         {reveal && (
           <div className="feedback" role="status">
-            <strong className={results[q.id] ? 'row positive' : 'row negative'}>
-              {results[q.id] ? <CircleCheck /> : <CircleX />}
+            <strong
+              className={picked === undefined ? 'row muted' : results[q.id] ? 'row positive' : 'row negative'}
+            >
+              {picked === undefined ? <CircleDashed /> : results[q.id] ? <CircleCheck /> : <CircleX />}
               {t(picked === undefined ? 'skipped' : results[q.id] ? 'right' : 'wrong')}
             </strong>
             {q.explanation && (
@@ -605,7 +636,13 @@ export function Quiz({
         <dialog
           ref={dialog}
           aria-label={t(
-            overlay === 'image' ? 'img' : overlay === 'submitExam' && !exam ? 'submitTest' : overlay,
+            pausing
+              ? 'pausePractice'
+              : overlay === 'image'
+                ? 'img'
+                : overlay === 'submitExam' && !exam
+                  ? 'submitTest'
+                  : overlay,
           )}
           className={overlay === 'image' ? 'imageDialog' : overlay === 'bank' ? 'numberDialog' : 'quizDialog'}
           onClose={() => setOverlay(null)}
@@ -729,9 +766,32 @@ export function Quiz({
                 </button>
               </div>
               <div className="imageView" tabIndex={0} data-zoomed={zoomed}>
-                <img src={media(q.image)} alt={t('img')} />
+                <img src={zoomSrc} alt={t('img')} />
               </div>
             </>
+          ) : canPause && (overlay === 'leave' || overlay === 'submitExam') ? (
+            <div className="dialog pausePractice">
+              <h2>{t(pausing ? 'pausePractice' : 'submitTest')}</h2>
+              <p>
+                <strong>
+                  {t('answered')} {answered} / {questions.length}
+                </strong>
+              </p>
+              <p>{t(pausing ? 'pauseHint' : 'finishPracticeHint')}</p>
+              <div className="actions">
+                <button className="primary" autoFocus onClick={leave}>
+                  {t('saveExit')}
+                </button>
+                <button className="soft" onClick={() => dialog.current?.close()}>
+                  {t('keepPracticing')}
+                </button>
+                {answered > 0 && (
+                  <button className="text" onClick={finish}>
+                    {t('finishResult')}
+                  </button>
+                )}
+              </div>
+            </div>
           ) : (
             <div className="dialog">
               <h2>{t(overlay === 'submitExam' && !exam ? 'submitTest' : overlay)}</h2>

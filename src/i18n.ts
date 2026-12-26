@@ -7,6 +7,7 @@ export const languages: Record<Language, string> = {
 }
 const words = {
   minShort: ['мин', 'daq', 'дақ'],
+  hourShort: ['ч', 'soat', 'соат'],
   quizOptions: ['Настройки теста', 'Test sozlamalari', 'Тест созламалари'],
   questionLanguage: ['Язык вопросов', 'Savollar tili', 'Саволлар тили'],
   answerMode: ['Режим прохождения', 'Test rejimi', 'Тест режими'],
@@ -299,15 +300,23 @@ const words = {
   ],
   submitTest: ['Завершить тренировку?', 'Mashqni yakunlaysizmi?', 'Машқни якунлайсизми?'],
   partialPractice: ['Частично', 'Qisman', 'Қисман'],
+  partialResult: ['Тренировка завершена частично', 'Mashq qisman bajarildi', 'Машқ қисман бажарилди'],
+  answerAccuracy: ['Точность ответов', 'Javoblar aniqligi', 'Жавоблар аниқлиги'],
+  examScore: ['Балл за тест', 'Test natijasi', 'Тест натижаси'],
+  historyDetails: [
+    'Разбор ответов доступен для последних 10 попыток.',
+    'Oxirgi 10 ta urinishdagi javoblarni ko‘rib chiqishingiz mumkin.',
+    'Охирги 10 та уринишдаги жавобларни кўриб чиқишингиз мумкин.',
+  ],
   practiceScoring: [
     'Результат учитывает только вопросы, на которые вы ответили.',
     'Natijada faqat javob berilgan savollar hisobga olinadi.',
     'Натижада фақат жавоб берилган саволлар ҳисобга олинади.',
   ],
   examScoring: [
-    'Вопросы без ответа считаются ошибками.',
-    'Javobsiz savollar xato hisoblanadi.',
-    'Жавобсиз саволлар хато ҳисобланади.',
+    'За пропущенные вопросы баллы не начисляются.',
+    'Javobsiz savollar uchun ball berilmaydi.',
+    'Жавобсиз саволлар учун балл берилмайди.',
   ],
   keyboard: ['Горячие клавиши', 'Tezkor tugmalar', 'Тезкор тугмалар'],
   pickAnswer: ['Выбрать ответ', 'Javobni tanlash', 'Жавобни танлаш'],
@@ -697,6 +706,7 @@ const words = {
   forReview: ['На повторение', 'Takrorlash uchun', 'Такрорлаш учун'],
   review: ['Разбор ответов', 'Javoblar tahlili', 'Жавоблар таҳлили'],
   reviewErrors: ['Разобрать ошибки', 'Xatolarni tahlil qilish', 'Хатоларни таҳлил қилиш'],
+  reviewSkipped: ['Разобрать пропущенные', 'Javobsiz savollarni ko‘rish', 'Жавобсиз саволларни кўриш'],
   examPassed: ['Экзамен сдан', 'Imtihondan o‘tdingiz', 'Имтиҳондан ўтдингиз'],
   examFailed: ['Экзамен не сдан', 'Imtihondan o‘tmadingiz', 'Имтиҳондан ўтмадингиз'],
   retryExam: ['Повторить экзамен', 'Imtihonni qayta topshirish', 'Имтиҳонни қайта топшириш'],
@@ -739,6 +749,20 @@ const words = {
     'Javoblar va xatolar saqlanadi. Mashq yakunlangan urinishlar tarixiga kiritilmaydi.',
     'Жавоблар ва хатолар сақланади. Машқ якунланган уринишлар тарихига киритилмайди.',
   ],
+  pausePractice: ['Прервать тренировку?', 'Mashqni to‘xtatib turasizmi?', 'Машқни тўхтатиб турасизми?'],
+  pauseHint: [
+    'Вы сможете продолжить с этого же вопроса.',
+    'Keyin shu savoldan davom etishingiz mumkin.',
+    'Кейин шу саволдан давом этишингиз мумкин.',
+  ],
+  saveExit: ['Сохранить и выйти', 'Saqlash va chiqish', 'Сақлаш ва чиқиш'],
+  keepPracticing: ['Продолжить тренировку', 'Mashqni davom ettirish', 'Машқни давом эттириш'],
+  finishResult: ['Завершить и посмотреть результат', 'Yakunlash va natijani ko‘rish', 'Якунлаш ва натижани кўриш'],
+  finishPracticeHint: [
+    'Сохраните тренировку, чтобы продолжить позже. После завершения будет доступен только разбор ответов.',
+    'Yakunlangan mashqni davom ettirib bo‘lmaydi. Keyin davom etish uchun uni saqlang.',
+    'Якунланган машқни давом эттириб бўлмайди. Кейин давом этиш учун уни сақланг.',
+  ],
   saveEmpty: [
     'Нажмите на закладку возле вопроса, чтобы вернуться к нему позже.',
     'Savolni saqlash uchun yonidagi xatcho‘pni bosing.',
@@ -764,6 +788,8 @@ const words = {
   accuracy: ['Точность', 'Aniqlik', 'Аниқлик'],
   desc: ['Объяснение', 'Izoh', 'Изоҳ'],
   img: ['Иллюстрация к вопросу', 'Savol rasmi', 'Савол расми'],
+  loadingImage: ['Загрузка изображения…', 'Rasm yuklanmoqda…', 'Расм юкланмоқда…'],
+  imageFailed: ['Не удалось загрузить изображение', 'Rasm yuklanmadi', 'Расм юкланмади'],
   video: ['Видеоразбор', 'Video izoh', 'Видео изоҳ'],
   theme: ['Сменить тему', 'Mavzuni almashtirish', 'Мавзуни алмаштириш'],
   profile: ['Профиль', 'Profil', 'Профил'],
@@ -820,6 +846,11 @@ export function translate(lang: Language): Text {
 }
 export function ticketName(id: number, t: Text) {
   return t('ticket').replace('{n}', String(id))
+}
+export function durationText(minutes: number, t: Text) {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours && hours + ' ' + t('hourShort'), rest && rest + ' ' + t('minShort')].filter(Boolean).join(' ')
 }
 export function quantity(n: number, t: Text, tickets = false) {
   let word = t(tickets ? 'countTickets' : 'countQ')

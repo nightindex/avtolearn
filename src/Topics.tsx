@@ -37,7 +37,7 @@ import {
   CircleDot,
   Play,
 } from 'lucide-react'
-import { languages, quantity, type Text } from './i18n'
+import { durationText, languages, quantity, type Text } from './i18n'
 import { durationMinutes } from './model'
 import { sample } from './catalog'
 import type { Profile, Run, TopicFilter, TopicOrigin, TopicMode, Draft } from './model'
@@ -328,7 +328,7 @@ export function Topics({
                     {saved
                       ? t(label) + ' · ' + Object.keys(saved.answers).length + '/' + count
                       : quantity(count, t)}
-                    {options.timed && count > 0 && ' · ' + durationMinutes(count) + ' ' + t('minShort')}
+                    {options.timed && count > 0 && ' · ' + durationText(durationMinutes(count), t)}
                   </small>
                 </span>
               </button>

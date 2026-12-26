@@ -863,6 +863,17 @@ dialog::backdrop,
   color: var(--accent);
   font-size: .7em;
 }
+.partialScore small {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.partialScore b {
+  color: var(--ink);
+  margin-left: 4px;
+}
 .resultCounts {
   background: var(--bg);
   margin: 20px 0 12px;
@@ -956,7 +967,7 @@ dialog::backdrop,
   color: var(--accent);
 }
 .resultLinks {
-  gap: 24px;
+  gap: 4px 24px;
   flex-wrap: wrap;
   margin-top: 10px;
 }

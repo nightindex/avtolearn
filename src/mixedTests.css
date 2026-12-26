@@ -83,10 +83,12 @@
   grid-row: 2;
   padding: 18px 22px 6px;
   margin-top: 20px;
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
 }
-.mixSessions button,
-.mixScore {
+.mixSessions button {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: 14px;
   padding-block: 14px;
@@ -94,39 +96,46 @@
   font-size: 14px;
 }
 .mixSessions button + button,
-.mixScore + .mixScore {
+.mixHistory > * + * {
   border-top: 1px solid var(--line);
 }
-.mixSessions span,
-.mixScore small {
+.mixSessions span {
   display: grid;
+  flex: 1 1 145px;
+  gap: 3px;
   font-size: 13px;
   font-weight: 550;
   color: var(--muted);
 }
-.mixSessions strong,
-.mixScore strong {
+.mixSessions strong {
   font-size: 15px;
   color: var(--ink);
 }
-.mixSessions b,
-.mixScore span {
-  margin-left: auto;
-  white-space: nowrap;
+.mixSessions progress {
+  margin: 5px 0 0;
+  height: 5px;
+  width: 100%;
 }
 .mixSessions b {
   display: flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
+}
+.mixSessions b:not(.primary) {
   color: var(--accent);
 }
-.mixSessions button:hover b {
+.mixSessions b.primary {
+  padding: 10px 14px;
+}
+.mixSessions button:hover b.primary {
+  background: var(--accent-hover);
+}
+.mixSessions button:hover b:not(.primary) {
   text-decoration: underline;
 }
-.mixScore b {
-  min-width: 5ch;
-  text-align: right;
-  font-size: 17px;
+.mixHistory {
+  container-type: inline-size;
 }
 .mixNotes {
   grid-row: 3;
@@ -146,8 +155,7 @@
   font-size: 14px;
   line-height: 1.55;
 }
-.mixNotes p svg,
-.mixScore svg {
+.mixNotes p svg {
   color: var(--accent);
   margin-top: 2px;
 }
@@ -182,9 +190,6 @@
   }
   .mixConfig .testModes strong {
     font-size: 14px;
-  }
-  .mixSessions button {
-    flex-wrap: wrap;
   }
 }
 @media (max-width: 860px) {
@@ -267,12 +272,8 @@
     border-radius: 9px;
     min-height: 44px;
   }
-  .mixScore,
   .mixSessions button {
     gap: 8px;
-  }
-  .mixSessions button {
-    flex-wrap: wrap;
   }
 }
 @media (max-width: 379px) {
@@ -282,7 +283,8 @@
   .mixConfig .testModes strong svg {
     display: none;
   }
-  .mixScore svg {
-    display: none;
+  .mixSessions b.primary {
+    justify-content: center;
+    width: 100%;
   }
 }

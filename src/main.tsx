@@ -278,9 +278,9 @@ function App({ learner }: { learner: Learner }) {
           }}
           onSavePractice={onSavePractice}
           onEvaluate={(id, correct) => setP((old) => evaluatePractice(old, id, correct))}
-          onFinish={(answers) => {
+          onFinish={(answers, snapshot) => {
             clearDraft()
-            setP((old) => record(old, run, answers))
+            setP((old) => record(old, run, answers, snapshot))
           }}
           retry={() => {
             setAttempt((a) => a + 1)
