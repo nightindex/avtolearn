@@ -335,12 +335,159 @@ main {
 .practice {
   grid-column: 1;
   grid-row: 3;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
 }
 .practice h2,
 .heading {
   margin: 24px 0 12px;
+}
+.readiness {
+  margin-top: 16px;
+  background: var(--paper);
+  padding: 18px 22px;
+  border-radius: var(--radius-card);
+}
+.readinessSummary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.readinessSummary > svg {
+  color: var(--accent);
+  width: 28px;
+  height: 28px;
+}
+.readinessScore {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 86px;
+  aspect-ratio: 1;
+  color: var(--accent);
+}
+.readinessScore[data-passed='true'] {
+  color: var(--success);
+}
+.readinessScore svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 6;
+  transform: rotate(-90deg);
+}
+.readinessScore b {
+  font-size: 18px;
+  letter-spacing: -0.5px;
+}
+.practice .readiness h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.readiness p {
+  margin: 4px 0 0;
+  line-height: 1.45;
+  font-size: 14px;
+}
+.readinessSummary strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.recommendedTopics {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.recommendedTopics h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.recommendedTopics .between {
+  padding-right: 24px;
+  margin-bottom: 4px;
+}
+.recommendedTopics button:not(.soft) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.recommendedTopics button:hover {
+  color: var(--accent);
+}
+.recommendedTopics button span {
+  flex: 1;
+}
+.recommendedTopics b {
+  text-align: right;
+  min-width: 40px;
+}
+.recommendedTopics button:not(.soft) svg {
+  width: 15px;
+  color: var(--muted);
+}
+.recommendedTopics .soft {
+  margin-top: 8px;
+  color: var(--accent);
+  background: var(--wash);
+  font-size: 14px;
+}
+.recommendedTopics .soft:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+@container (min-width: 650px) {
+  .readiness:has(.recommendedTopics) {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    align-items: center;
+    gap: 22px;
+  }
+  .readinessSummary:has(+ .recommendedTopics) {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+  }
+  .recommendedTopics {
+    margin: 0;
+    border-top: 0;
+    padding: 0 0 0 22px;
+    border-left: 1px solid var(--line);
+  }
+  .recommendedTopics .soft {
+    width: 100%;
+  }
+}
+@container (max-width: 450px) {
+  .readinessSummary {
+    gap: 12px;
+  }
+  .readinessScore {
+    flex-basis: 74px;
+  }
+  .readinessScore b,
+  .practice .readiness h2 {
+    font-size: 16px;
+  }
+  .readiness p,
+  .readinessSummary strong {
+    font-size: 13px;
+  }
+  .recommendedTopics .soft {
+    width: 100%;
+    padding-inline: 10px;
+  }
+  .recommendedTopics button:not(.soft) {
+    gap: 6px;
+  }
+}
+@media (max-width: 650px) {
+  .readiness {
+    padding: 16px;
+  }
 }
 .ticketUpdate {
   display: flex;
@@ -467,6 +614,16 @@ main {
   display: flex;
   flex-direction: column;
   padding: 20px 24px 8px;
+}
+@media (min-width: 851px) {
+  .summary {
+    align-self: start;
+    position: sticky;
+    top: 16px;
+  }
+  .summary .counts > div {
+    min-height: 72px;
+  }
 }
 .summary h2 {
   margin: 0 0 16px;

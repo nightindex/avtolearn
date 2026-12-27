@@ -443,6 +443,7 @@ function App({ learner }: { learner: Learner }) {
             <Home
               owner={owner}
               openTicket={(ticket) => selectResult({ page: 'tickets', ticket })}
+              practiceMistakes={(ids, topic) => start({ mode: 'mistakes', ids, topic })}
               resume={(draft) =>
                 start({ ...draft.run, listOrigin: undefined, topicOrigin: undefined }, draft)
               }

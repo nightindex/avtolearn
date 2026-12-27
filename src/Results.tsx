@@ -14,7 +14,7 @@ import {
   Check,
   X,
 } from 'lucide-react'
-import groups from './topics.json'
+import { topicsToReview } from './readiness'
 import {
   clockText,
   isTimed,
@@ -29,15 +29,6 @@ import type { Text } from './i18n'
 import { AttemptRow } from './AttemptRow'
 import { autoHideScrollbar, usePageScrollbar } from './scrollbar'
 import './studyPages.css'
-
-const topics = { ...groups.topic_rules, ...groups.topic_safe, ...groups.topic_aid }
-function topicsToReview(missed: Set<number>) {
-  return (Object.keys(topics) as (keyof typeof topics)[])
-    .map((topic) => ({ topic, wrong: topics[topic].filter((id) => missed.has(id)) }))
-    .filter((item) => item.wrong.length)
-    .sort((a, b) => b.wrong.length - a.wrong.length)
-    .slice(0, 3)
-}
 
 export function QuizResult({
   returnLabel,
@@ -74,7 +65,7 @@ export function QuizResult({
   const missed = run.ids.filter((id) => results[id] === false)
   const partial = !exam && skipped > 0
   const primaryReview = missed.length ? missed : skipped ? unanswered : undefined
-  const focus = topicsToReview(new Set(missed))
+  const focus = topicsToReview(results)
   const heading =
     run.mode === 'exam'
       ? t(verdict === 'passed' ? 'examPassed' : 'examFailed')
@@ -221,7 +212,7 @@ export function Results({
   const saved = p.bankDrafts?.[p.lang]
   const resume =
     saved?.run.ids.length === ids.length && saved.run.ids.every((id, i) => ids[i] === id) ? saved : undefined
-  const focus = topicsToReview(new Set(latest.filter((id) => !p.latest[id])))
+  const focus = topicsToReview(p.latest, ids)
   return (
     <section className="resultsBook">
       <div className="progressHero">
