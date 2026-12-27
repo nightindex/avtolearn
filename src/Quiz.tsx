@@ -613,7 +613,7 @@ export function Quiz({
             {!reveal && t('replaceAnswer')}
           </div>
         )}
-        <div className="split withScene" data-stack={Boolean(q.image) || size || q.title.length > 38}>
+        <div className="split withScene">
           <h2 id="questionTitle">{q.title}</h2>
           {q.image ? (
             <QuestionImage
