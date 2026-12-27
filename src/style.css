@@ -5,6 +5,9 @@ body {
   margin: 0;
 }
 :root {
+  --radius-card: 16px;
+  --radius-button: 12px;
+  --radius-compact: 10px;
   --sidebar: #f8faff;
   --brand: #011f51;
   --accent-hover: #104891;
@@ -15,6 +18,7 @@ body {
   --hero-detail: #344f70;
   --bg: #f5f8fc;
   --paper: #fff;
+  --answer-bg: #fafcfe;
   --ink: #102a43;
   --muted: #536981;
   --line: #dbe4ef;
@@ -28,28 +32,29 @@ body {
   background: var(--bg);
   font-size: 15px;
   line-height: 1.5;
-  font-weight: 550;
+  font-weight: 500;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --sidebar: #011627;
+  --sidebar: #111b2b;
   --brand: #d6e7ff;
   --accent-hover: #a2c2ff;
-  --on-accent: #011627;
-  --success: #7fdbca;
-  --success-bg: #103f42;
-  --sky: #14375a;
+  --on-accent: #0f1724;
+  --success: #6edbb1;
+  --success-bg: #153a34;
+  --sky: #1d344f;
   --hero-detail: #c0d7f4;
-  --bg: #071e30;
-  --paper: #102a40;
-  --line: #29465e;
-  --ink: #d6e7f5;
-  --muted: #a1b8ce;
+  --bg: #0f1724;
+  --paper: #172233;
+  --answer-bg: #1d2b3f;
+  --line: #3a4c63;
+  --ink: #e8edf5;
+  --muted: #a5b4c7;
   --accent: #82aaff;
-  --wash: #173b5e;
-  --track: #203e56;
-  --red: #ff8893;
-  --rose: #462635;
+  --wash: #21395c;
+  --track: #29394f;
+  --red: #ff8794;
+  --rose: #442633;
 }
 button,
 input {
@@ -66,7 +71,7 @@ button {
   justify-content: center;
   gap: 10px;
   text-align: left;
-  font-weight: 700;
+  font-weight: 650;
 }
 button:disabled {
   cursor: default;
@@ -84,10 +89,12 @@ svg {
   stroke-width: 1.9;
 }
 strong,
-b,
+b {
+  font-weight: 700;
+}
 h1,
 h2 {
-  font-weight: 800;
+  font-weight: 750;
 }
 h1,
 h2,
@@ -173,7 +180,7 @@ nav button {
   width: 100%;
   height: 46px;
   justify-content: flex-start;
-  border-radius: 11px;
+  border-radius: var(--radius-compact);
   margin-bottom: 4px;
   padding: 0 14px;
   gap: 14px;
@@ -192,7 +199,7 @@ nav button:hover,
 nav button[aria-current='page'] {
   background: var(--wash);
   color: var(--accent);
-  font-weight: 800;
+  font-weight: 700;
 }
 .navLabel {
   border-top: 1px solid var(--line);
@@ -248,7 +255,7 @@ header > .row:first-child {
 .lang {
   height: 40px;
   min-width: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius-compact);
   color: var(--muted);
 }
 .lang {
@@ -342,8 +349,8 @@ main {
 .choice {
   min-height: 45px;
   padding: 11px 19px;
-  font-weight: 750;
-  border-radius: 11px;
+  font-weight: 700;
+  border-radius: var(--radius-button);
   line-height: 1.35;
 }
 .primary {
@@ -358,6 +365,15 @@ main {
 }
 .soft:disabled {
   opacity: 0.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.quiz, .logbook) :is(.primary, .soft, .choice, .icon) {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, scale 120ms ease-out;
+  }
+  :where(.quiz, .logbook) :is(.primary, .soft, .choice, .icon):enabled:active {
+    scale: 0.98;
+    transition-duration: 70ms;
+  }
 }
 .hero .primary {
   margin-top: 14px;
@@ -676,7 +692,7 @@ dialog::backdrop,
 .answers button,
 .navigator button {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-button);
 }
 .answers button {
   justify-content: flex-start;
@@ -708,8 +724,7 @@ dialog::backdrop,
   background: var(--success-bg);
   border-color: var(--success);
 }
-.quiz .picked {
-  color: var(--accent);
+.answers .picked {
   background: var(--wash);
   border-color: var(--accent);
 }
@@ -757,8 +772,8 @@ dialog::backdrop,
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 5px;
-  padding-block: 6px;
+  gap: 6px;
+  padding-block: 5px;
 }
 .navigator > span {
   color: var(--muted);
@@ -817,12 +832,8 @@ dialog::backdrop,
 .navigator button {
   flex: 1 1 0;
   max-width: 46px;
-  height: 42px;
+  height: 44px;
   background: var(--paper);
-}
-.navigator [aria-current] {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 .result {
   text-align: center;

@@ -8,7 +8,7 @@ import {
   Clock3,
   Maximize,
   Minimize,
-  Accessibility,
+  Settings,
   Globe,
   Sun,
   Moon,
@@ -197,7 +197,7 @@ export function Quiz({
   const [elapsed, setElapsed] = useState(replay?.elapsed ?? 0)
   const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((until - Date.now()) / 1000)))
   const [overlay, setOverlay] = useState<
-    'leave' | 'image' | 'submitExam' | 'examTools' | 'lang' | 'bank' | null
+    'leave' | 'image' | 'submitExam' | 'settings' | 'lang' | 'bank' | null
   >(null)
   const [size, setSize] = useState(() => {
     try {
@@ -351,6 +351,8 @@ export function Quiz({
   const canPause = canResume && !complete && (answered > 0 || index > 0)
   const pausing = overlay === 'leave' && canPause
   const reviewing = stage === 'review'
+  const examName = reviewing && reviewIds ? t(picked === undefined ? 'reviewSkipped' : 'reviewErrors') : title
+  const exitLabel = t(reviewing ? 'result' : 'exit')
   const last = index === questions.length - 1
   const missingIndex = questions.findIndex((item) => answers[item.id] === undefined)
   const finishing = stage === 'review' ? last : complete || (last && missingIndex === index)
@@ -405,8 +407,8 @@ export function Quiz({
 
     // A swipe over an answer or image must not also activate it.
     if (e.cancelable) e.preventDefault()
-    if (dx > 0 && !last) move(index + 1)
-    if (dx < 0 && index > 0) move(index - 1)
+    if (dx < 0 && !last) move(index + 1)
+    if (dx > 0 && index > 0) move(index - 1)
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -448,6 +450,8 @@ export function Quiz({
         }}
       >
         {i + 1}
+        {status === 'right' && <Check aria-hidden="true" />}
+        {status === 'wrong' && <X aria-hidden="true" />}
       </button>
     )
   }
@@ -477,10 +481,11 @@ export function Quiz({
           <span />
           AvtoLearn
         </div>
-        <strong className="examName">
-          {reviewing && reviewIds ? t(picked === undefined ? 'reviewSkipped' : 'reviewErrors') : title}
+        <strong className="examName" title={examName}>
+          {examName}
         </strong>
         <span className="completion">
+          {!reviewing && <CheckCheck aria-hidden="true" />}
           {t(reviewing ? 'currentQuestion' : 'answered')}{' '}
           <b>
             {reviewing ? index + 1 : answered} / {questions.length}
@@ -502,7 +507,13 @@ export function Quiz({
             <Globe />
             {current.lang === 'uz-cyrl' ? 'ЎЗ' : current.lang.toUpperCase()}
           </button>
-          <button title={t('theme')} aria-label={t('theme')} aria-pressed={dark} onClick={onTheme}>
+          <button
+            className="examTheme"
+            title={t('theme')}
+            aria-label={t('theme')}
+            aria-pressed={dark}
+            onClick={onTheme}
+          >
             {dark ? <Sun /> : <Moon />}
           </button>
           {document.fullscreenEnabled && (
@@ -516,12 +527,13 @@ export function Quiz({
             </button>
           )}
           <button
-            className="accessToggle"
-            title={t('examTools')}
-            aria-label={t('examTools')}
-            onClick={() => setOverlay('examTools')}
+            className="settingsToggle"
+            title={t('settings')}
+            aria-label={t('settings')}
+            aria-haspopup="dialog"
+            onClick={() => setOverlay('settings')}
           >
-            <Accessibility aria-hidden="true" />
+            <Settings aria-hidden="true" />
           </button>
           {stage === 'quiz' && (
             <button className="examFinish" disabled={!answered} onClick={() => setOverlay('submitExam')}>
@@ -531,10 +543,12 @@ export function Quiz({
           )}
           <button
             className="examExit"
+            aria-label={exitLabel}
+            title={exitLabel}
             onClick={() => (stage === 'review' ? setStage('result') : setOverlay('leave'))}
           >
             <LogOut />
-            {t(stage === 'review' ? 'result' : 'exit')}
+            <span>{exitLabel}</span>
           </button>
         </div>
       </div>
@@ -746,10 +760,10 @@ export function Quiz({
                 </button>
               ))}
             </div>
-          ) : overlay === 'examTools' ? (
+          ) : overlay === 'settings' ? (
             <div className="dialog testOptions">
               <div className="between">
-                <h2>{t('examTools')}</h2>
+                <h2>{t('settings')}</h2>
                 <button
                   autoFocus
                   className="icon"
@@ -757,6 +771,17 @@ export function Quiz({
                   aria-label={t('close')}
                 >
                   <X />
+                </button>
+              </div>
+              <div className="mobileExamSettings">
+                <button className="text" onClick={() => setOverlay('lang')}>
+                  <Globe />
+                  {t('lang')}
+                  <span>{languages[current.lang]}</span>
+                </button>
+                <button className="text" aria-pressed={dark} onClick={onTheme}>
+                  {dark ? <Sun /> : <Moon />}
+                  {t('theme')}
                 </button>
               </div>
               <div className="between">
