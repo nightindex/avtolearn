@@ -17,28 +17,16 @@ import {
   Check,
   Pencil,
   Flag,
-  Gauge,
 } from 'lucide-react'
 import { SignGroups } from './Library'
 import { usePageScrollbar } from './scrollbar'
-import {
-  day,
-  latestPractice,
-  mistakes,
-  passPercent,
-  type Draft,
-  type Profile,
-  type Page,
-  type Run,
-} from './model'
-import { examReadiness, reviewQuestions, topicsToReview } from './readiness'
+import { day, latestPractice, mistakes, type Draft, type Profile, type Page } from './model'
 import { quantity, type Text } from './i18n'
 import type { Catalog, Ticket } from './catalog'
 
 type Props = {
   owner?: string
   openTicket: (ticket: Ticket) => void
-  practiceMistakes: (ids: number[], topic?: Run['topic']) => void
   t: Text
   data: Catalog
   p: Profile
@@ -47,7 +35,7 @@ type Props = {
   exam: () => void
   resume: (draft: Draft) => void
 }
-export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket, practiceMistakes }: Props) {
+export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket }: Props) {
   usePageScrollbar()
   const updateKey = 'avtolearn.dismissed.ticket65.1240.' + (owner ?? 'guest')
   const [dismissed, setDismissed] = useState(() => {
@@ -168,7 +156,6 @@ export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket
             </button>
           </div>
         )}
-        <Readiness t={t} p={p} data={data} practiceMistakes={practiceMistakes} />
         {updatedTicket && !dismissed && (
           <div className="ticketUpdate">
             <Megaphone />
@@ -240,71 +227,6 @@ export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket
         <SignGroups data={data} t={t} select={(id) => go('signs', id)} compact />
       </section>
     </div>
-  )
-}
-function Readiness({ t, p, data, practiceMistakes }: Pick<Props, 't' | 'p' | 'data' | 'practiceMistakes'>) {
-  const exam = examReadiness(p.attempts)
-  const focus = topicsToReview(p.latest, data.ids)
-  const count = Math.min(
-    20,
-    focus.reduce((sum, item) => sum + item.wrong.length, 0),
-  )
-  return (
-    <section className="readiness" aria-labelledby="readinessTitle">
-      <div className="readinessSummary">
-        {exam ? (
-          <div className="readinessScore" data-passed={exam.score >= passPercent}>
-            <svg viewBox="0 0 80 80" aria-hidden="true">
-              <circle cx="40" cy="40" r="36" stroke="var(--track)" />
-              <circle
-                cx="40"
-                cy="40"
-                r="36"
-                pathLength="100"
-                stroke="currentColor"
-                strokeDasharray={exam.score + ' 100'}
-              />
-            </svg>
-            <b>{exam.score.toLocaleString(p.lang, { maximumFractionDigits: 1 })}%</b>
-          </div>
-        ) : (
-          <Gauge aria-hidden="true" />
-        )}
-        <div>
-          <h2 id="readinessTitle">{t('readiness')}</h2>
-          <p>{t(exam ? 'mockAverage' : 'readinessStart')}</p>
-          {exam && (
-            <strong>
-              {t('recentPassed')
-                .replace('{passed}', String(exam.passed))
-                .replace('{count}', String(exam.count))}
-            </strong>
-          )}
-        </div>
-      </div>
-      {focus.length > 0 && (
-        <div className="recommendedTopics">
-          <div className="between">
-            <h3>{t('refFocus')}</h3>
-            <small>{t('right')}</small>
-          </div>
-          {focus.map((item) => (
-            <button key={item.topic} onClick={() => practiceMistakes(reviewQuestions([item]), item.topic)}>
-              <span>{t(item.topic)}</span>
-              <small>
-                {item.correct}/{item.total}
-              </small>
-              <b>{Math.round((100 * item.correct) / item.total)}%</b>
-              <ChevronRight />
-            </button>
-          ))}
-          <button className="soft" onClick={() => practiceMistakes(reviewQuestions(focus))}>
-            {t('topicWrong')} · {quantity(count, t)}
-            <ArrowRight />
-          </button>
-        </div>
-      )}
-    </section>
   )
 }
 type StatsProps = Pick<Props, 't' | 'data' | 'p'> & { open: () => void }

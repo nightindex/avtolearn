@@ -315,22 +315,6 @@ const words = {
     'Ҳар бир саволнинг охирги жавоби бўйича',
   ],
   refFocus: ['Темы для повторения', 'Takrorlash uchun mavzular', 'Такрорлаш учун мавзулар'],
-  readiness: ['Готовность к экзамену', 'Imtihonga tayyorgarlik', 'Имтиҳонга тайёргарлик'],
-  readinessStart: [
-    'Пройдите пробный экзамен, чтобы увидеть свой результат.',
-    'Natijangizni ko‘rish uchun sinov imtihonini topshiring.',
-    'Натижангизни кўриш учун синов имтиҳонини топширинг.',
-  ],
-  mockAverage: [
-    'Средний балл за последние пробные экзамены',
-    'Oxirgi sinov imtihonlaridagi o‘rtacha ball',
-    'Охирги синов имтиҳонларидаги ўртача балл',
-  ],
-  recentPassed: [
-    'Сдано {passed} из {count}',
-    '{count} ta imtihondan {passed} tasi muvaffaqiyatli',
-    '{count} та имтиҳондан {passed} таси муваффақиятли',
-  ],
   refPractice: ['Практика по темам', 'Mavzular bo‘yicha mashq', 'Мавзулар бўйича машқ'],
   refQuiz: ['Пробный экзамен', 'Sinov imtihoni', 'Синов имтиҳони'],
   refSelect: ['Выберите раздел', 'Bo‘limni tanlang', 'Бўлимни танланг'],
