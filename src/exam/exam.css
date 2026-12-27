@@ -43,6 +43,7 @@
   background: var(--line);
 }
 .quiz .question {
+  touch-action: pan-y pinch-zoom;
   padding: clamp(16px, 2.4vw, 34px);
   padding-top: clamp(12px, 1.4vw, 22px);
   border-radius: 18px;

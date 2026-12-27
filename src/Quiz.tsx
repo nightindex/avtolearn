@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, useRef, type ReactNode } from 'react'
 import { InlineLoader } from './Loading'
 import {
   ArrowRight,
@@ -40,6 +40,12 @@ import {
 import { QuizResult } from './Results'
 import { autoHideScrollbar } from './scrollbar'
 import { QuestionImage, useUpcomingImages } from './QuestionImage'
+
+function horizontalSwipe(start: React.Touch, end: React.Touch, minDistance: number) {
+  const dx = end.clientX - start.clientX
+  const dy = end.clientY - start.clientY
+  return Math.abs(dx) >= minDistance && Math.abs(dx) > 1.5 * Math.abs(dy) ? dx : 0
+}
 
 function pageNumbers(count: number, current: number, slots: number): (number | null)[] {
   const range = (start: number, size: number) => Array.from({ length: size }, (_, i) => start + i)
@@ -365,6 +371,43 @@ export function Quiz({
       else if (answered) setOverlay('submitExam')
     } else move(last ? missingIndex : index + 1)
   }
+  const swipeStart = useRef<React.Touch | null>(null)
+  const questionRef = useCallback((panel: HTMLDivElement | null) => {
+    if (!panel) return
+    const cleanup = autoHideScrollbar(panel)
+    // React's touchmove listener is passive. Stop horizontal flings from swallowing the next tap.
+    function onMove(e: TouchEvent) {
+      const start = swipeStart.current
+      if (!start || !e.cancelable || e.touches.length !== 1) return
+      if (horizontalSwipe(start, e.touches[0], 8)) e.preventDefault()
+    }
+    panel.addEventListener('touchmove', onMove, { passive: false })
+    return () => {
+      swipeStart.current = null
+      panel.removeEventListener('touchmove', onMove)
+      cleanup?.()
+    }
+  }, [])
+  function startSwipe(e: React.TouchEvent) {
+    swipeStart.current =
+      e.touches.length === 1 && !(e.target instanceof HTMLVideoElement) ? e.touches[0] : null
+  }
+  function cancelSwipe() {
+    swipeStart.current = null
+  }
+  function endSwipe(e: React.TouchEvent) {
+    const start = swipeStart.current
+    cancelSwipe()
+    const end = e.changedTouches[0]
+    if (!start || e.touches.length || end.identifier !== start.identifier || overlay) return
+    const dx = horizontalSwipe(start, end, 50)
+    if (!dx) return
+
+    // A swipe over an answer or image must not also activate it.
+    if (e.cancelable) e.preventDefault()
+    if (dx > 0 && !last) move(index + 1)
+    if (dx < 0 && index > 0) move(index - 1)
+  }
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -514,8 +557,12 @@ export function Quiz({
       />
       <div
         className="panel question"
-        ref={autoHideScrollbar}
+        ref={questionRef}
         key={current.lang + q.id}
+        onTouchStart={startSwipe}
+        onTouchEnd={endSwipe}
+        onTouchCancel={cancelSwipe}
+        onScroll={cancelSwipe}
         tabIndex={0}
         role="region"
         aria-labelledby="questionTitle"
@@ -552,7 +599,7 @@ export function Quiz({
             {!reveal && t('replaceAnswer')}
           </div>
         )}
-        <div className="split withScene" data-stack={size || q.title.length > 38}>
+        <div className="split withScene" data-stack={Boolean(q.image) || size || q.title.length > 38}>
           <h2 id="questionTitle">{q.title}</h2>
           {q.image ? (
             <QuestionImage
