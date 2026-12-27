@@ -1,1 +1,1 @@
-{{ if eq .Data.language "uz" }}Pochta manzilini o‘zgartirish{{ else if eq .Data.language "uz-cyrl" }}Почта манзилини ўзгартириш{{ else }}Смена адреса почты{{ end }} · AvtoLearn
+{{ if eq .Data.language "uz" }}Pochtani o‘zgartirish{{ else if eq .Data.language "uz-cyrl" }}Почтани ўзгартириш{{ else }}Смена почты{{ end }} · AvtoLearn

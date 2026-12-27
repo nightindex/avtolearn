@@ -132,6 +132,9 @@ dialog.ticketSetup {
   }
 }
 @media (max-width: 700px) {
+  .ticketSetup .answerSwitch small {
+    display: none;
+  }
   .ticketSetup .testRules {
     grid-row: 2;
     padding: 9px 12px;

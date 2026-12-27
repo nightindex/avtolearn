@@ -28,6 +28,8 @@ No written grant or open licence covering the educational collections was locate
 
 The comparison used the archived `data/site-data.json` and download tools at commit `be805c7`. Records were matched by ID and compared by exact string equality with the current catalog. Matches indicate provenance. They do not identify the ultimate rights holder.
 
+On 27 December 2026, the [EAvtoTalim](https://eavtotalim.uz/) ticket 65 update added ten questions in three languages, six images and six videos. The catalog now contains 1,240 questions and 1,504 exam media files. Ticket 65 uses all 19 source questions and retains question 12095 from the previous local ticket to keep the 20-question format. Include these additions in the rights review.
+
 | Collection | Evidence and remaining work |
 | --- | --- |
 | 1,230 questions and 65 templates | The historical exam import identifies EAvtoTalim. Of 1,176 overlapping IDs, 1,089 Uzbek Latin titles and 1,136 nonempty explanations match exactly. Verify the questions, answers, commentary, translations, selection and arrangement across all three banks, including additional questions. |

@@ -3,36 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ if eq .Data.language "uz" }}Pochta manzilini o‘zgartirish{{ else if eq .Data.language "uz-cyrl" }}Почта манзилини ўзгартириш{{ else }}Смена адреса почты{{ end }} · AvtoLearn</title>
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{ if eq .Data.language "uz" }}Pochtani o‘zgartirish{{ else if eq .Data.language "uz-cyrl" }}Почтани ўзгартириш{{ else }}Смена почты{{ end }} · AvtoLearn</title>
 <style>
-@media only screen and (max-width:520px){
-  .outer{padding:12px 8px!important}
-  .content{padding:26px 20px 24px!important}
-  h1{font-size:27px!important;line-height:32px!important}
-  .action{width:100%!important}
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+table{border-spacing:0;mso-table-lspace:0;mso-table-rspace:0}
+@media only screen and (max-width:560px){
+  .outer{padding:24px 12px!important}
+  .brand{padding-bottom:20px!important}
+  .content{padding:24px 20px!important}
+  .notice{padding:18px 20px!important}
+  h1{font-size:26px!important;line-height:32px!important}
+}
+@media (prefers-color-scheme:dark){
+  body,.page{background:#0f1724!important}
+  .card{background:#172233!important;border-color:#3a4c63!important}
+  .brand-name,h1{color:#e8edf5!important}
+  .copy{color:#d4dfef!important}
+  .action,.action a{background:#82aaff!important;color:#0f1724!important}
+  .hint,.notice{color:#b8c7dc!important}
+  .notice{background:#1d2b3f!important;border-color:#3a4c63!important}
 }
 </style>
 </head>
-<body style="margin:0;padding:0;background:#eff4fb;font-family:Arial,Helvetica,sans-serif">
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{{ if eq .Data.language "uz" }}AvtoLearn hisobingizga kirish uchun yangi pochta manzili so‘raldi. So‘rovni faqat o‘zingiz yuborgan bo‘lsangiz, tasdiqlang.{{ else if eq .Data.language "uz-cyrl" }}AvtoLearn ҳисобингизга кириш учун янги почта манзили сўралди. Сўровни фақат ўзингиз юборган бўлсангиз, тасдиқланг.{{ else }}Вы запросили смену адреса для входа в AvtoLearn. Подтвердите запрос, только если вы сами начали смену адреса.{{ end }}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#eff4fb">
-<tr><td class="outer" align="center" style="padding:36px 14px">
-<!--[if mso]><table role="presentation" width="560"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="max-width:560px;border-radius:22px">
-<tr><td class="content" style="padding:36px 42px 30px;font-family:Arial,Helvetica,sans-serif;color:#011f51">
-<div style="font-size:24px;line-height:30px;letter-spacing:-1px;font-weight:700">Avto<span style="color:#1559b5">Learn</span></div>
-<h1 style="margin:32px 0 12px;font-size:34px;line-height:40px;letter-spacing:-1px">{{ if eq .Data.language "uz" }}Pochta manzilini o‘zgartirish{{ else if eq .Data.language "uz-cyrl" }}Почта манзилини ўзгартириш{{ else }}Смена адреса почты{{ end }}</h1>
-<p style="margin:0 0 24px;color:#344f70;font-size:17px;line-height:26px">{{ if eq .Data.language "uz" }}AvtoLearn hisobingizga kirish uchun yangi pochta manzili so‘raldi. So‘rovni faqat o‘zingiz yuborgan bo‘lsangiz, tasdiqlang.{{ else if eq .Data.language "uz-cyrl" }}AvtoLearn ҳисобингизга кириш учун янги почта манзили сўралди. Сўровни фақат ўзингиз юборган бўлсангиз, тасдиқланг.{{ else }}Вы запросили смену адреса для входа в AvtoLearn. Подтвердите запрос, только если вы сами начали смену адреса.{{ end }}</p>
-<table class="action" role="presentation" cellspacing="0" cellpadding="0" border="0">
-<tr><td align="center" bgcolor="#1559b5" style="border-radius:12px;mso-padding-alt:15px 22px">
-<a href="{{ .ConfirmationURL }}" style="display:block;padding:15px 22px;color:#ffffff;font:bold 16px/22px Arial,Helvetica,sans-serif;text-decoration:none">{{ if eq .Data.language "uz" }}O‘zgarishni tasdiqlash{{ else if eq .Data.language "uz-cyrl" }}Ўзгаришни тасдиқлаш{{ else }}Подтвердить смену{{ end }}</a>
-</td></tr></table>
-<p style="margin:16px 0 0;color:#536981;font-size:14px;line-height:21px">{{ if eq .Data.language "uz" }}Havolani so‘rov yuborgan qurilma va brauzerda oching.{{ else if eq .Data.language "uz-cyrl" }}Ҳаволани сўров юборган қурилма ва браузерда очинг.{{ else }}Откройте ссылку в том же браузере и на том же устройстве, где отправили запрос.{{ end }}</p>
+<body style="margin:0;padding:0;background:#f0f4fa;font-family:Arial,Helvetica,sans-serif">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{{ if eq .Data.language "uz" }}AvtoLearn hisobingizga bog‘langan pochta manzilini o‘zgartirish so‘raldi. Faqat o‘zingiz yuborgan so‘rovni tasdiqlang.{{ else if eq .Data.language "uz-cyrl" }}AvtoLearn ҳисобингизга боғланган почта манзилини ўзгартириш сўралди. Фақат ўзингиз юборган сўровни тасдиқланг.{{ else }}Мы получили запрос на смену адреса для входа в AvtoLearn. Подтвердите смену, только если сами отправили запрос.{{ end }}</div>
+<table class="page" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f0f4fa">
+<tr><td class="outer" align="center" style="padding:36px 16px">
+<!--[if mso]><table role="presentation" width="560" align="center"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
+<tr><td class="brand" align="center" style="padding:0 0 24px">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+  <tr><td width="36" valign="middle"><img src="https://avtolearn.vercel.app/email-logo.png" width="36" height="36" alt="" style="display:block;border:0"></td>
+  <td class="brand-name" valign="middle" style="padding-left:10px;font:700 24px/32px Arial,Helvetica,sans-serif;letter-spacing:-1px;color:#011f51">AvtoLearn</td></tr>
+  </table>
 </td></tr>
-<tr><td><img src="https://avtolearn.vercel.app/samarkand-day.webp" width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:0 0 22px 22px"></td></tr>
-</table>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px">
-<tr><td align="center" style="padding:20px 14px 0;color:#536981;font:14px/21px Arial,Helvetica,sans-serif">{{ if eq .Data.language "uz" }}Manzilni o‘zgartirmagan bo‘lsangiz, tugmani bosmang va hisobingiz xavfsizligini tekshiring.{{ else if eq .Data.language "uz-cyrl" }}Манзилни ўзгартирмаган бўлсангиз, тугмани босманг ва ҳисобингиз хавфсизлигини текширинг.{{ else }}Если вы не меняли адрес, не нажимайте кнопку и проверьте безопасность аккаунта.{{ end }}</td></tr>
+<tr><td class="card" bgcolor="#ffffff" style="border:1px solid #dbe4ef;border-radius:20px;background:#ffffff">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+  <tr><td style="font-size:0;line-height:0">
+    <img src="https://avtolearn.vercel.app/samarkand-night.webp" width="558" alt="" style="display:block;width:100%;max-width:558px;height:auto;border:0;border-radius:19px 19px 0 0">
+  </td></tr>
+  <tr><td class="content" style="padding:32px 36px 28px;font-family:Arial,Helvetica,sans-serif">
+    <h1 style="margin:0 0 12px;color:#102a43;font:700 30px/36px Arial,Helvetica,sans-serif;letter-spacing:-0.8px">{{ if eq .Data.language "uz" }}Pochtani o‘zgartirish{{ else if eq .Data.language "uz-cyrl" }}Почтани ўзгартириш{{ else }}Смена почты{{ end }}</h1>
+    <p class="copy" style="margin:0 0 24px;color:#344f70;font:16px/25px Arial,Helvetica,sans-serif">{{ if eq .Data.language "uz" }}AvtoLearn hisobingizga bog‘langan pochta manzilini o‘zgartirish so‘raldi. Faqat o‘zingiz yuborgan so‘rovni tasdiqlang.{{ else if eq .Data.language "uz-cyrl" }}AvtoLearn ҳисобингизга боғланган почта манзилини ўзгартириш сўралди. Фақат ўзингиз юборган сўровни тасдиқланг.{{ else }}Мы получили запрос на смену адреса для входа в AvtoLearn. Подтвердите смену, только если сами отправили запрос.{{ end }}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr><td class="action" bgcolor="#1559b5" align="center" style="border-radius:12px;mso-padding-alt:15px 12px">
+      <a href="{{ .ConfirmationURL }}" style="display:block;padding:15px 12px;background:#1559b5;border-radius:12px;color:#ffffff;font:700 16px/22px Arial,Helvetica,sans-serif;text-decoration:none">{{ if eq .Data.language "uz" }}O‘zgarishni tasdiqlash{{ else if eq .Data.language "uz-cyrl" }}Ўзгаришни тасдиқлаш{{ else }}Подтвердить смену{{ end }}&nbsp;&nbsp;&#8594;</a>
+    </td></tr>
+    </table>
+    <p class="hint" style="margin:16px 0 0;color:#536981;font:14px/21px Arial,Helvetica,sans-serif">{{ if eq .Data.language "uz" }}Havolani so‘rov yuborgan qurilma va brauzerda oching.{{ else if eq .Data.language "uz-cyrl" }}Ҳаволани сўров юборган қурилма ва браузерда очинг.{{ else }}Откройте ссылку на том же устройстве и в том же браузере, где отправили запрос.{{ end }}</p>
+  </td></tr>
+  <tr><td class="notice" bgcolor="#f7f9fc" style="padding:20px 36px;background:#f7f9fc;border-radius:0 0 19px 19px;border-top:1px solid #dbe4ef;color:#475e78;font:14px/21px Arial,Helvetica,sans-serif">{{ if eq .Data.language "uz" }}Manzilni o‘zgartirmagan bo‘lsangiz, tugmani bosmang va hisobingiz xavfsizligini tekshiring.{{ else if eq .Data.language "uz-cyrl" }}Манзилни ўзгартирмаган бўлсангиз, тугмани босманг ва ҳисобингиз хавфсизлигини текширинг.{{ else }}Если вы не меняли адрес, не нажимайте кнопку и проверьте безопасность аккаунта.{{ end }}</td></tr>
+  </table>
+</td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>

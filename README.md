@@ -47,6 +47,12 @@ Open `/` or `/login` to view the sign-in page. Guest access opens `/home` and re
 5. Configure [Google OAuth](https://supabase.com/docs/guides/auth/social-login/auth-google) as a web client. Add the app origin to Google and use the callback URL shown by the Supabase Google provider as the authorized redirect URI. Enter the Google client ID and secret in Supabase Auth and enable the provider.
 6. Set both public Vite variables for the intended Vercel environments and rebuild. The build command is `npm run build`, output directory `dist`. The app consumes callback query parameters at the root before navigating to a clean path. No server-side admin key is needed.
 
+## Account emails
+
+Edit the copy and layout in `tools/build-emails.mjs`, then run `node tools/build-emails.mjs`. Open [the local preview](supabase/templates/preview.html) in a browser to compare the three messages in Russian, Uzbek Latin and Uzbek Cyrillic. The theme and language selectors affect only the example. Preview links stay local.
+
+Deploy the public images to the site's production origin before publishing the emails. The generator uses `https://avtolearn.vercel.app/`. To publish, use **Copy subject** and **Copy HTML** in the preview for each matching Supabase Auth template. Both controls copy the multilingual template with its live placeholders. Committing these files alone does not update a hosted Supabase project.
+
 ## Account behavior and verification
 
 Before opening registration, set the Supabase Auth minimum password length to 15 to match the registration and reset forms. Existing login passwords remain accepted by the UI. Confirm email verification, rate limits, SMTP delivery and recovery with a test account.
