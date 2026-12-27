@@ -73,7 +73,7 @@ export function AccountTools({
   return (
     <div className="row tools">
       <LanguageDropdown lang={p.lang} onChange={(lang) => change({ lang })} />
-      <button className="icon" aria-label={t('theme')} onClick={() => change({ dark: !p.dark })}>
+      <button className="icon headerTheme" aria-label={t('theme')} onClick={() => change({ dark: !p.dark })}>
         {p.dark ? <Sun /> : <Moon />}
       </button>
       <Dropdown

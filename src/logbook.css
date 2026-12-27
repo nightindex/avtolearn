@@ -342,6 +342,37 @@ main {
 .heading {
   margin: 24px 0 12px;
 }
+.ticketUpdate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  margin-top: 16px;
+  border-radius: var(--radius-button);
+  background: var(--wash);
+  color: var(--accent);
+}
+.ticketUpdate button:first-of-type {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 14px;
+  padding-block: 6px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.ticketUpdate span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.ticketUpdate span svg {
+  width: 16px;
+}
+.ticketUpdate .icon {
+  min-height: 44px;
+}
 .resumePractice {
   margin-top: 16px;
   padding: 20px 24px;

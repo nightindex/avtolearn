@@ -45,6 +45,13 @@ export type Catalog = {
   penalties: Fine[]
 }
 export type Bank = { items: Record<number, Question>; exceptions: Record<string, Question> }
+// Some source titles contain the remainder of the number after the group prefix.
+export function signLabel(sign: Sign) {
+  const parts = sign.code === String(sign.typeId) ? sign.title.match(/^(\d+(?:\.\d+)*)\.?\s+(.+)$/) : null
+  const code = sign.typeId === 10 ? '' : parts ? sign.code + '.' + parts[1] : sign.code
+  const title = (sign.typeId !== 10 && parts ? parts[2] : sign.title).trim()
+  return { code, title }
+}
 export const media = (file: string) => file.replace(/^\/?assets\//, '/assets/')
 export async function read<T>(name: string): Promise<T> {
   const res = await fetch('/catalog/' + name + '.json')

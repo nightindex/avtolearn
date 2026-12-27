@@ -1,0 +1,183 @@
+header .findTrigger {
+  width: min(26vw, 380px);
+  flex-shrink: 3;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 0 12px;
+  font-size: 14px;
+}
+@media (min-width: 1001px) and (max-width: 1350px) {
+  .workspace header strong {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+}
+.findTrigger kbd {
+  margin-left: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font: inherit;
+  font-size: 12px;
+}
+.findTrigger:hover {
+  color: var(--accent);
+  border-color: currentColor;
+}
+@media (max-width: 1220px) {
+  header .findTrigger {
+    margin-left: auto;
+    padding: 0;
+    width: 44px;
+    border: 0;
+    background: none;
+  }
+  .findTrigger span,
+  .findTrigger kbd {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  header .tools .headerTheme {
+    display: none;
+  }
+  header:has(.findTrigger) {
+    gap: 3px;
+  }
+}
+html:has(.findDialog[open]) {
+  overflow: hidden;
+}
+dialog.findDialog {
+  width: min(640px, 94vw);
+  max-width: 100%;
+  max-height: 90dvh;
+  margin: min(10vh, 86px) auto auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0;
+  border-radius: var(--radius-card);
+  box-shadow: 0 16px 70px #01162733;
+}
+.findBox {
+  display: flex;
+  flex-direction: column;
+  max-height: 75dvh;
+}
+.findField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.findDialog .findField input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 16px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  height: 44px;
+}
+.findField:focus-within {
+  border-color: var(--accent);
+  box-shadow: inset 0 -1px var(--accent);
+}
+.findField input::placeholder {
+  color: var(--muted);
+}
+.findBody {
+  padding: 4px 10px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.findHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 42px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 10px;
+}
+.findBody p {
+  text-align: center;
+  padding: 18px;
+}
+.findExamples {
+  display: flex;
+  gap: 8px;
+  padding: 0 10px 6px;
+  flex-wrap: wrap;
+}
+.findExamples button {
+  border-radius: var(--radius-compact);
+  padding: 8px 14px;
+  min-height: 44px;
+  background: var(--wash);
+  color: var(--accent);
+}
+.findRow {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px;
+  gap: 14px;
+  border-radius: var(--radius-compact);
+  font-weight: 600;
+}
+.findRow span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.findRow mark {
+  background: var(--wash);
+  color: var(--accent);
+  font-weight: 800;
+}
+.findRow svg,
+.findRow small {
+  color: var(--muted);
+}
+.findRow small {
+  display: inline;
+}
+.findRow img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.findRow:focus-visible,
+.findRow:hover {
+  background: var(--bg);
+}
+.findDialog .text {
+  font-size: 14px;
+  min-height: 44px;
+}
+.findMore {
+  margin-left: 10px;
+}
+@media (max-width: 650px) {
+  dialog.findDialog {
+    margin: 0;
+    width: 100%;
+    max-height: 100dvh;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+  }
+  .findBox {
+    max-height: 100%;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .findField {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+}

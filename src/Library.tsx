@@ -24,6 +24,7 @@ type Props = {
   data: Catalog
   page: Page
   group: number
+  initialId?: number
   setGroup: (id: number) => void
 }
 export function SignGroups({
@@ -110,13 +111,20 @@ function lessonLanguages(lesson: Lesson) {
     .filter(Boolean)
     .join(' / ')
 }
-export function Library({ reading, setReading, t, data, page, group, setGroup, lang }: Props) {
+export function Library({ reading, setReading, t, data, page, group, setGroup, lang, initialId }: Props) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [lessons, setLessons] = useState<Lesson[]>()
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const [index, setIndex] = useState<number | null>(null)
+  const targetFine = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (!targetFine.current) return
+    targetFine.current.open = true
+    targetFine.current.querySelector('summary')?.focus({ preventScroll: true })
+    targetFine.current.scrollIntoView({ block: 'center' })
+  }, [initialId])
 
   const reader = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -126,7 +134,14 @@ export function Library({ reading, setReading, t, data, page, group, setGroup, l
     let active = true
     read<Lesson[]>('lessons')
       .then((list) => {
-        if (active) setLessons(list)
+        if (!active) return
+        setLessons(list)
+        const found = list.findIndex((lesson) => lesson.id === initialId)
+        if (found >= 0) {
+          setQuery('')
+          setCategory('')
+          setIndex(found)
+        }
       })
       .catch(() => {
         if (active) setFailed(true)
@@ -134,7 +149,7 @@ export function Library({ reading, setReading, t, data, page, group, setGroup, l
     return () => {
       active = false
     }
-  }, [theory, retry])
+  }, [theory, retry, initialId])
   const term = normalize(query)
   const topics = lessons
     ?.map((lesson, i) => ({ lesson, num: i + 1 }))
@@ -168,7 +183,8 @@ export function Library({ reading, setReading, t, data, page, group, setGroup, l
       persist()
     }
   }, [current?.lesson.id])
-  if (page === 'signs') return <RoadSigns t={t} data={data} group={group} setGroup={setGroup} />
+  if (page === 'signs')
+    return <RoadSigns t={t} data={data} group={group} setGroup={setGroup} initialId={initialId} />
   const fines = theory
     ? []
     : data.penalties
@@ -334,7 +350,7 @@ export function Library({ reading, setReading, t, data, page, group, setGroup, l
             </button>
           ))}
         {fines.map((p) => (
-          <details key={p.id} className="fineLine">
+          <details key={p.id} className="fineLine" ref={p.id === initialId ? targetFine : undefined}>
             <summary>
               <span>
                 {p.title[lang]}

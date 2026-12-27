@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import {
+  Megaphone,
+  X,
   ArrowRight,
   ChevronRight,
   Clock3,
@@ -19,9 +22,11 @@ import { SignGroups } from './Library'
 import { usePageScrollbar } from './scrollbar'
 import { day, latestPractice, mistakes, type Draft, type Profile, type Page } from './model'
 import { quantity, type Text } from './i18n'
-import type { Catalog } from './catalog'
+import type { Catalog, Ticket } from './catalog'
 
 type Props = {
+  owner?: string
+  openTicket: (ticket: Ticket) => void
   t: Text
   data: Catalog
   p: Profile
@@ -30,8 +35,25 @@ type Props = {
   exam: () => void
   resume: (draft: Draft) => void
 }
-export function Home({ t, data, p, go, exam, editGoal, resume }: Props) {
+export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket }: Props) {
   usePageScrollbar()
+  const updateKey = 'avtolearn.dismissed.ticket65.1240.' + (owner ?? 'guest')
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(updateKey) === '1'
+    } catch {
+      return false
+    }
+  })
+  const updatedTicket = data.tickets.find((ticket) => ticket.id === 65 && ticket.ids.includes(12309))
+  function dismiss() {
+    setDismissed(true)
+    try {
+      localStorage.setItem(updateKey, '1')
+    } catch {
+      /* Only dismiss for this visit if storage is disabled. */
+    }
+  }
   const paused = latestPractice(p, data.ids)
   const answered = paused ? Object.keys(paused.answers).length : 0
   const percent = paused ? Math.min(99, Math.round((100 * answered) / paused.run.ids.length)) : 0
@@ -131,6 +153,20 @@ export function Home({ t, data, p, go, exam, editGoal, resume }: Props) {
             </div>
             <button className="primary" onClick={() => resume(paused)}>
               {t('resume')} <ArrowRight />
+            </button>
+          </div>
+        )}
+        {updatedTicket && !dismissed && (
+          <div className="ticketUpdate">
+            <Megaphone />
+            <button onClick={() => openTicket(updatedTicket)}>
+              {t('newTicketQuestions')}
+              <span>
+                {t('viewTicket')} <ArrowRight />
+              </span>
+            </button>
+            <button className="icon" aria-label={t('close')} onClick={dismiss}>
+              <X />
             </button>
           </div>
         )}

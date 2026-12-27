@@ -25,6 +25,8 @@ import type { Learner } from './learner'
 import { blankReading } from './merge'
 import { Login } from './Login'
 import { Home } from './Home'
+import { GlobalSearch } from './GlobalSearch'
+import type { Destination } from './search'
 import { MixedTests } from './MixedTests'
 import { Results } from './Results'
 import { QuestionList } from './QuestionList'
@@ -87,6 +89,8 @@ function App({ learner }: { learner: Learner }) {
   const [login, setLogin] = useState(() => !owner && atLogin())
   const [page, setPage] = useState<Page>(currentPage)
   const [group, setGroup] = useState(0)
+  const [libraryTarget, setLibraryTarget] = useState<number>()
+  const [searchVisit, setSearchVisit] = useState(0)
   const [run, setRun] = useState<Run | undefined>(() => draft(p.lang, owner)?.run)
   const [attempt, setAttempt] = useState(0)
   const [modal, setModal] = useState<'profile' | 'settings' | null>(null)
@@ -172,6 +176,7 @@ function App({ learner }: { learner: Learner }) {
     setPage(currentPage())
     setDrawer(false)
     setGroup(0)
+    setLibraryTarget(undefined)
     setRun(draft(p.lang, owner)?.run)
     setAttempt((a) => a + 1)
     window.scrollTo(0, 0)
@@ -192,6 +197,7 @@ function App({ learner }: { learner: Learner }) {
     }
   }, [route])
   function go(next: Page, id = 0) {
+    setLibraryTarget(undefined)
     setTopicReturn(undefined)
     setListReturn(undefined)
     setTicketReturn(undefined)
@@ -200,6 +206,27 @@ function App({ learner }: { learner: Learner }) {
     setPage(next)
     setDrawer(false)
     window.scrollTo(0, 0)
+  }
+  function selectResult(item: Destination) {
+    if (item.page === 'tickets') {
+      setSetup({ mode: 'tickets', ticket: item.ticket.id, ids: item.ticket.ids })
+    } else if (item.page === 'bank') {
+      start({ mode: 'bank', ids: [item.id] })
+    } else {
+      go(item.page)
+      // Reset existing filters even when searching from the destination page itself.
+      setSearchVisit((n) => n + 1)
+      if (item.page === 'topics') {
+        setTopicReturn({
+          selected: item.key,
+          expanded: item.key,
+          section: item.section,
+          query: t(item.key),
+          shuffle: false,
+          scroll: 0,
+        })
+      } else setLibraryTarget(item.id)
+    }
   }
   function change(update: Partial<Profile>) {
     if (!login && update.lang && update.lang !== p.lang) restoreLanguageFocus.current = true
@@ -382,6 +409,17 @@ function App({ learner }: { learner: Learner }) {
             </button>
             <strong>{t(page)}</strong>
           </div>
+          {data && bank && (
+            <GlobalSearch
+              key={p.lang}
+              data={data}
+              bank={bank}
+              t={t}
+              lang={p.lang}
+              owner={owner}
+              select={selectResult}
+            />
+          )}
           <AccountTools
             p={p}
             t={t}
@@ -392,7 +430,7 @@ function App({ learner }: { learner: Learner }) {
             signIn={() => switchAccess('/login')}
           />
         </header>
-        <main key={page} className={data && bank ? 'pageReady' : undefined}>
+        <main key={page + searchVisit} className={data && bank ? 'pageReady' : undefined}>
           {warning}
           {!data || !bank ? (
             <Loading
@@ -403,6 +441,8 @@ function App({ learner }: { learner: Learner }) {
             />
           ) : page === 'home' ? (
             <Home
+              owner={owner}
+              openTicket={(ticket) => selectResult({ page: 'tickets', ticket })}
               resume={(draft) =>
                 start({ ...draft.run, listOrigin: undefined, topicOrigin: undefined }, draft)
               }
@@ -492,6 +532,7 @@ function App({ learner }: { learner: Learner }) {
               page={page}
               data={data}
               group={group}
+              initialId={libraryTarget}
               setGroup={(id) => go('signs', id)}
             />
           )}

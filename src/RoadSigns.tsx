@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
-import { media, type Catalog, type Sign } from './catalog'
+import { media, signLabel, type Catalog, type Sign } from './catalog'
 import type { Text, Key } from './i18n'
 import './signs.css'
 
-type Props = { t: Text; data: Catalog; group: number; setGroup: (id: number) => void }
+type Props = { t: Text; data: Catalog; group: number; setGroup: (id: number) => void; initialId?: number }
 const normalize = (text: string) =>
   text
     .trim()
@@ -12,11 +12,8 @@ const normalize = (text: string) =>
     .replace(/[‘’ʻʼ`]/g, "'")
 const batch = 24
 
-// Some source titles contain the remainder of the number after the group prefix.
 function readSign(sign: Sign) {
-  const parts = sign.code === String(sign.typeId) ? sign.title.match(/^(\d+(?:\.\d+)*)\.?\s+(.+)$/) : null
-  const code = sign.typeId === 10 ? '' : parts ? sign.code + '.' + parts[1] : sign.code
-  const title = (sign.typeId !== 10 && parts ? parts[2] : sign.title).trim()
+  const { code, title } = signLabel(sign)
   return { ...sign, code, title, search: normalize(title + ' ' + sign.description) }
 }
 
@@ -29,10 +26,9 @@ function detailText(sign: Sign) {
     : description
 }
 
-export function RoadSigns({ t, data, group, setGroup }: Props) {
+export function RoadSigns({ t, data, group, setGroup, initialId }: Props) {
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(batch)
-  const [index, setIndex] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const body = useRef<HTMLDivElement>(null)
@@ -55,6 +51,10 @@ export function RoadSigns({ t, data, group, setGroup }: Props) {
           ? (s.code || String(s.typeId)) === term || s.code.startsWith(term.endsWith('.') ? term : term + '.')
           : s.search.includes(term) || normalize(label(s.typeId)).includes(term))),
   )
+  const [index, setIndex] = useState<number | null>(() => {
+    const found = list.findIndex((sign) => sign.id === initialId)
+    return found < 0 ? null : found
+  })
   const current = index === null ? undefined : list[index]
   const description = current && detailText(current)
   const overview = !group && !term
