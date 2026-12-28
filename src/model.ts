@@ -219,7 +219,7 @@ export function initial(): Profile {
 }
 export function emptyProfile(): Profile {
   return {
-    lang: 'ru',
+    lang: 'uz',
     dark: false,
     name: '',
     saved: [],

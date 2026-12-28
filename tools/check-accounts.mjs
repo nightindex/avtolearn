@@ -25,6 +25,7 @@ import {
 } from '../src/model.ts'
 
 const base = emptyProfile()
+assert.equal(base.lang, 'uz')
 const ticket = { mode: 'tickets', ticket: 1, ids: [1, 2, 3] }
 const partial = record(base, ticket, { 1: true, 2: false })
 assert.equal(partial.attempts[0].total, 2)
@@ -117,7 +118,7 @@ assert.deepEqual(mistakes(fixed), [])
 assert.deepEqual(fixed.mistakeIds, [2])
 assert.deepEqual(mistakes(evaluatePractice(fixed, 2, false)), [2])
 const topic = {
-  lang: 'ru',
+  lang: base.lang,
   savedAt: 1,
   answers: { 1: 2 },
   index: 1,
@@ -130,7 +131,7 @@ assert.equal(timedTopic.latest[1], false)
 assert.deepEqual(timedTopic.topicDrafts, paused.topicDrafts)
 assert.equal(timedTopic.attempts[0].total, topic.run.ids.length)
 assert.equal(latestPractice(paused, ticket.ids), bank)
-assert.equal(latestPractice({ ...paused, lang: 'uz' }, ticket.ids), undefined)
+assert.equal(latestPractice({ ...paused, lang: 'ru' }, ticket.ids), undefined)
 assert.equal(latestPractice(paused, [1, 3]), undefined)
 assert.equal(latestPractice(record(paused, bank.run, { 1: true }), ticket.ids), topic)
 assert.equal(latestPractice(savePractice(base, { ...bank, index: 0, answers: {} }), ticket.ids), undefined)

@@ -149,7 +149,8 @@ export function Quiz({
   const [resume] = useState(() => (replay ? undefined : draft(lang, owner)))
   const exam = isTimed(run)
   const ticket = run.mode === 'tickets'
-  const immediate = !exam || run.options?.immediateFeedback === true
+  const mock = run.mode === 'exam'
+  const immediate = mock || !exam || run.options?.immediateFeedback === true
   const [seed] = useState(() =>
     replay
       ? replay.seed
@@ -297,6 +298,7 @@ export function Quiz({
   const choices = orderedAnswers(q, seed)
   const picked = answers[q.id]
   const reveal = stage === 'review' || (immediate && picked !== undefined)
+  const showDetails = reveal && (!mock || stage === 'review')
   const answerLang = translated[q.id]?.lang ?? replay?.lang ?? lang
   const foreign = picked !== undefined && answerLang !== current.lang
   const title = run.ticket ? ticketName(run.ticket, t) : t(run.topic ?? run.mode)
@@ -338,7 +340,7 @@ export function Quiz({
     if (reveal || pending) return
     if (exam && Date.now() >= until) return finish()
     const correct = q.answers.some((a) => a.id === id && a.correct)
-    if (immediate) onEvaluate(q.id, correct)
+    if (immediate && !mock) onEvaluate(q.id, correct)
     setTranslated((prev) => {
       const next = { ...prev }
       if (current.lang === lang) delete next[q.id]
@@ -633,18 +635,19 @@ export function Quiz({
           <div className="answers">
             {choices.map((a, i) => {
               const active = !foreign && a.id === picked
+              const showCorrect = a.correct && (showDetails || (active && reveal))
               return (
                 <button
                   key={a.id}
                   aria-keyshortcuts={ticket ? `F${i + 1} ${i + 1}` : String(i + 1)}
                   disabled={reveal || pending}
                   aria-pressed={active}
-                  className={reveal && a.correct ? 'good' : active ? (reveal ? 'bad' : 'picked') : ''}
+                  className={showCorrect ? 'good' : active ? (reveal ? 'bad' : 'picked') : ''}
                   onClick={() => pick(a.id)}
                 >
                   <b>{ticket ? `F${i + 1}` : i + 1}</b>
                   <span>{a.text}</span>
-                  {reveal && a.correct ? <Check /> : active && reveal ? <X /> : null}
+                  {showCorrect ? <Check /> : active && reveal ? <X /> : null}
                 </button>
               )
             })}
@@ -658,13 +661,13 @@ export function Quiz({
               {picked === undefined ? <CircleDashed /> : results[q.id] ? <CircleCheck /> : <CircleX />}
               {t(picked === undefined ? 'skipped' : results[q.id] ? 'right' : 'wrong')}
             </strong>
-            {q.explanation && (
+            {showDetails && q.explanation && (
               <p>
                 <b>{t('explain')}</b>
                 {explanationText(q)}
               </p>
             )}
-            {q.video && (
+            {showDetails && q.video && (
               <details>
                 <summary>{t('video')}</summary>
                 <video controls preload="none" src={media(q.video)} />

@@ -223,7 +223,7 @@ export function TestSetup({
               .replace('{min}', String(passingCount(count)))
               .replace('{total}', String(count))}{' '}
             {t('examScoring')}
-            {mock && <> {t('timedHint')}</>}
+            {mock && <> {t('instantCheck')} {t('answerLocked')}</>}
           </div>
         )}
         <div className="setupActions">
