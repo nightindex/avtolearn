@@ -21,6 +21,7 @@ import {
   type TicketOrigin,
 } from './model'
 import { media, type Bank, type Ticket } from './catalog'
+import { currentTicketResult } from './catalogProgress'
 import './tickets.css'
 
 const filters = {
@@ -55,7 +56,7 @@ export function Tickets({ tickets, bank, profile, t, start, save, resetTickets, 
   const search = useRef<HTMLInputElement>(null)
   const saved = profile.savedTickets ?? []
   const rows = tickets.map((ticket) => {
-    const result = profile.ticketResults?.[ticket.id]
+    const result = currentTicketResult(profile, ticket)
     const status: 'fresh' | 'passed' | 'failed' = result ? ticketStatus(result.score, result.total) : 'fresh'
     return { ticket, result, status, marked: saved.includes(ticket.id) }
   })

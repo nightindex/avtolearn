@@ -1,0 +1,134 @@
+.activityReport {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 24px;
+}
+.activityReport h2,
+.activityReport p {
+  margin: 0;
+}
+.activityHead,
+.activityDates,
+.activityTotals {
+  display: flex;
+  align-items: center;
+}
+.activityHead {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.activityDates {
+  color: var(--muted);
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.activityDates button,
+.activityBars button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 8px;
+  color: var(--accent);
+}
+.activityDates button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--wash);
+}
+.activityDates button:disabled {
+  opacity: 0.45;
+}
+.activityDates button:not(:disabled):hover {
+  background: var(--sky);
+}
+.activityBars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  margin: 12px 0;
+}
+.activityBars button {
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px 0 10px;
+  border-radius: 8px 8px 0 0;
+  color: var(--muted);
+  font-size: clamp(11px, 2.6cqw, 14px);
+  font-weight: 650;
+}
+.activityBars button:is(:hover, [aria-pressed='true']) {
+  color: var(--accent);
+  background: var(--wash);
+}
+.activityBars button[aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--accent);
+}
+.activityBar {
+  position: relative;
+  background: var(--accent);
+  width: min(56%, 46px);
+  min-height: 2px;
+  border-radius: 5px 5px 0 0;
+}
+.activityBar b {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ink);
+  font-size: 14px;
+}
+.activityTotals {
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.activityTotals > :first-child {
+  margin-right: auto;
+}
+.activityChoice {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.activityChoice button {
+  padding: 0;
+}
+.activityTotals {
+  min-height: 32px;
+}
+.activityTotals b {
+  color: var(--ink);
+}
+.activityReport p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@container (max-width: 480px) {
+  .activityMonth {
+    display: none;
+  }
+  .activityBars button {
+    font-size: 13px;
+  }
+  .activityDates {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .activityTotals > :first-child {
+    flex-basis: 100%;
+  }
+  .activityTotals {
+    gap: 4px 12px;
+  }
+}

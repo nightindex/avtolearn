@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Bookmark, CircleCheck, CircleDashed, CircleX, Search } from 'lucide-react'
 import { media, sample, type Bank } from './catalog'
+import { resumeBank } from './catalogProgress'
 import { quantity, type Text } from './i18n'
 import type { Draft, ListFilter, ListOrigin, Profile, Run } from './model'
 import { ResetProgress } from './ResetProgress'
@@ -50,14 +51,7 @@ export function QuestionList({
   const ids = (review ? profile.mistakeIds : page === 'saved' ? profile.saved : catalog).filter(
     (id) => numbers.has(id) && bank.items[id],
   )
-  const savedBank = profile.bankDrafts?.[profile.lang]
-  const resume =
-    savedBank?.run.fullBank &&
-    savedBank.run.ids.length === ids.length &&
-    savedBank.run.ids.every((id, i) => id === ids[i]) &&
-    ids[savedBank.index] !== undefined
-      ? savedBank
-      : undefined
+  const resume = page === 'bank' ? resumeBank(profile.bankDrafts?.[profile.lang], ids) : undefined
   const status = (id: number) =>
     profile.latest[id] === true ? 'right' : review || profile.latest[id] === false ? 'wrong' : 'fresh'
   const term = normalize(query)

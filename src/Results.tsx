@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import groups from './topics.json'
+import { resumeBank } from './catalogProgress'
 import {
   clockText,
   isTimed,
@@ -28,6 +29,7 @@ import {
 } from './model'
 import type { Text } from './i18n'
 import { AttemptRow } from './AttemptRow'
+import { ActivityReport } from './ActivityReport'
 import { autoHideScrollbar, usePageScrollbar } from './scrollbar'
 import './studyPages.css'
 
@@ -221,9 +223,7 @@ export function Results({
   const right = latest.filter((id) => p.latest[id]).length
   const modes = [...new Set(p.attempts.map((a) => a.mode))]
   const history = p.attempts.filter((a) => !mode || mode === a.mode)
-  const saved = p.bankDrafts?.[p.lang]
-  const resume =
-    saved?.run.ids.length === ids.length && saved.run.ids.every((id, i) => ids[i] === id) ? saved : undefined
+  const resume = resumeBank(p.bankDrafts?.[p.lang], ids)
   const focus = topicsToReview(new Set(latest.filter((id) => !p.latest[id])))
   return (
     <section className="resultsBook">
@@ -282,6 +282,7 @@ export function Results({
             {t('untouched')} <b>{ids.length - latest.length}</b>
           </span>
         </div>
+        <ActivityReport p={p} t={t} />
       </div>
       {focus.length > 0 && (
         <section className="focusReview">
@@ -335,7 +336,7 @@ export function Results({
           </div>
         )}
         {history.slice(0, limit).map((a) => (
-          <AttemptRow key={a.at} attempt={a} t={t} lang={p.lang} catalog={ids} open={run} />
+          <AttemptRow key={a.id} attempt={a} t={t} lang={p.lang} catalog={ids} open={run} />
         ))}
       </div>
       {history.length > limit && (

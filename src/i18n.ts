@@ -106,10 +106,25 @@ const words = {
     'Server bilan aloqa yo‘q. Sinxronlash avtomatik takrorlanadi.',
     'Сервер билан алоқа йўқ. Синхронлаш автоматик такрорланади.',
   ],
+  cloudRejected: [
+    'Не удалось синхронизировать профиль. Автоматические повторы приостановлены. Обновите приложение и повторите попытку.',
+    'Profil sinxronlanmadi. Avtomatik urinishlar to‘xtatildi. Ilovani yangilab, qayta urinib ko‘ring.',
+    'Профил синхронланмади. Автоматик уринишлар тўхтатилди. Иловани янгилаб, қайта уриниб кўринг.',
+  ],
+  recoveryWarning: [
+    'Часть несохранённых изменений не удалось прочитать. Копия осталась в этом браузере.',
+    'Ayrim saqlanmagan o‘zgarishlarni o‘qib bo‘lmadi. Nusxasi shu brauzerda qoldi.',
+    'Айрим сақланмаган ўзгаришларни ўқиб бўлмади. Нусхаси шу браузерда қолди.',
+  ],
   cloudError: [
     'Не удалось загрузить профиль. Проверьте подключение и настройки Supabase.',
     'Profil yuklanmadi. Ulanish va Supabase sozlamalarini tekshiring.',
     'Профил юкланмади. Уланиш ва Supabase созламаларини текширинг.',
+  ],
+  exitWithPending: [
+    'Изменения остались только в этом браузере. После входа в тот же аккаунт можно повторить синхронизацию. Выйти?',
+    'O‘zgarishlar faqat shu brauzerda saqlandi. Shu hisobga qayta kirib, sinxronlashni takrorlashingiz mumkin. Chiqasizmi?',
+    'Ўзгаришлар фақат шу браузерда сақланди. Шу ҳисобга қайта кириб, синхронлашни такрорлашингиз мумкин. Чиқасизми?',
   ],
   cloudExitError: [
     'Не удалось завершить синхронизацию или выйти. Попробуйте ещё раз.',
@@ -729,6 +744,20 @@ const words = {
   questions: ['Вопросов', 'Savollar', 'Саволлар'],
   minutes: ['минут', 'daqiqa', 'дақиқа'],
   attempts: ['Попытки', 'Urinishlar', 'Уринишлар'],
+  studyActivity: ['Попытки по дням', 'Kunlik urinishlar', 'Кунлик уринишлар'],
+  earlierActivity: ['Предыдущая неделя занятий', 'Oldingi mashg‘ulot haftasi', 'Олдинги машғулот ҳафтаси'],
+  laterActivity: ['Следующая неделя занятий', 'Keyingi mashg‘ulot haftasi', 'Кейинги машғулот ҳафтаси'],
+  wholeWeek: ['Вся неделя', 'Butun hafta', 'Бутун ҳафта'],
+  activityBasis: [
+    'Завершённые тесты по ташкентскому времени. Выберите день, чтобы увидеть результат.',
+    'Yakunlangan testlar Toshkent vaqti bilan ko‘rsatilgan. Natijani ko‘rish uchun kunni tanlang.',
+    'Якунланган тестлар Тошкент вақти билан кўрсатилган. Натижани кўриш учун кунни танланг.',
+  ],
+  activityPartial: [
+    'Даты некоторых старых попыток не сохранились.',
+    'Ayrim eski urinishlar sanasi saqlanmagan.',
+    'Айрим эски уринишлар санаси сақланмаган.',
+  ],
   target: ['Цель на сегодня', 'Bugungi maqsad', 'Бугунги мақсад'],
   done: ['Изучено', 'O‘rganildi', 'Ўрганилди'],
   right: ['Верно', 'To‘g‘ri', 'Тўғри'],
@@ -935,6 +964,9 @@ const words = {
   unbookmark: ['Убрать из избранного', 'Saqlanganlardan olib tashlash', 'Сақланганлардан олиб ташлаш'],
 }
 export type Key = keyof typeof words
+export function isTopicKey(value: unknown) {
+  return typeof value === 'string' && value.startsWith('topic_') && Object.hasOwn(words, value)
+}
 export type Text = (key: Key) => string
 export function translate(lang: Language): Text {
   const index = { ru: 0, uz: 1, 'uz-cyrl': 2 }[lang]

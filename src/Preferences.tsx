@@ -62,8 +62,11 @@ export function AccountTools({
     setBusy(true)
     setFailed(false)
     try {
-      if (await learner.flush()) await logout()
-      else setFailed(true)
+      if (!(await learner.flush())) {
+        if (!learner.rejectedSaveOnDevice) return setFailed(true)
+        if (!window.confirm(t('exitWithPending'))) return
+      }
+      await logout()
     } catch {
       setFailed(true)
     } finally {
@@ -102,11 +105,13 @@ export function AccountTools({
                   ? 'local'
                   : status === 'saving'
                     ? 'cloudSaving'
-                    : status === 'offline'
-                      ? 'cloudOffline'
-                      : status === 'storage'
-                        ? 'storage'
-                        : 'cloudReady',
+                    : status === 'rejected'
+                      ? 'cloudRejected'
+                      : status === 'offline'
+                        ? 'cloudOffline'
+                        : status === 'storage'
+                          ? 'storage'
+                          : 'cloudReady',
               )}
             </div>
             <button

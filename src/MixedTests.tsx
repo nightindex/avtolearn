@@ -141,7 +141,7 @@ export function MixedTests({ preferenceKey, p, t, catalog, go, start }: Props) {
               {recent.map((a) => (
                 <AttemptRow
                   compact
-                  key={a.at}
+                  key={a.id}
                   attempt={a}
                   t={t}
                   lang={p.lang}

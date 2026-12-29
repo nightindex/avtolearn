@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, restore, logout, minimumPasswordLength } from './auth'
 import { openLearner, type Learner } from './learner'
+import { ProfileError } from './profile'
 import { translate } from './i18n'
 import { initial, clearDraft } from './model'
 import './account.css'
@@ -10,7 +11,7 @@ import { Loading } from './Loading'
 export function Account({ children }: { children: (learner: Learner) => ReactNode }) {
   const [user, setUser] = useState<User | null>()
   const [learner, setLearner] = useState<Learner>()
-  const [failure, setFailure] = useState<'cloudError' | 'linkError'>()
+  const [failure, setFailure] = useState<'cloudError' | 'cloudRejected' | 'linkError'>()
   const [recovery, setRecovery] = useState(false)
   const [offer, setOffer] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -61,15 +62,15 @@ export function Account({ children }: { children: (learner: Learner) => ReactNod
     setInvalid(false)
     if (location.pathname === '/' || (user && location.pathname === '/login'))
       history.replaceState(history.state, '', (user ? '/home' : '/login') + location.search)
-    openLearner(user ?? undefined)
+    openLearner(user ?? undefined, supabase)
       .then((store) => {
         if (!active) return
         stop = store.watch()
         setOffer(!!store.offer)
         setLearner(store)
       })
-      .catch(() => {
-        if (active) setFailure('cloudError')
+      .catch((error) => {
+        if (active) setFailure(error instanceof ProfileError ? 'cloudRejected' : 'cloudError')
       })
     return () => {
       active = false

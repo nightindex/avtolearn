@@ -1,4 +1,5 @@
 import { limitHistory, type Profile, type Draft, type Reading } from './model.ts'
+import { activityOf, mergeActivity } from './activity.ts'
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 function union<T>(a: T[] = [], b: T[] = []) {
@@ -35,9 +36,19 @@ export function mergeProfiles(base: Profile, local: Profile, remote: Profile): P
     b = local.reading ?? blankReading,
     c = remote.reading ?? blankReading
   const today = new Date().toDateString()
-  const history = [...new Map([...remote.attempts, ...local.attempts].map((v) => [v.at, v])).values()]
-  const unique = local.attempts.filter(
-    (v) => !base.attempts.some((x) => x.at === v.at) && !remote.attempts.some((x) => x.at === v.at),
+  const known = new Set(base.attempts.map((a) => a.id))
+  const history = new Map(remote.attempts.map((a) => [a.id, a]))
+  let added = 0
+  for (const attempt of local.attempts) {
+    if (known.has(attempt.id) || history.has(attempt.id)) continue
+    history.set(attempt.id, attempt)
+    added++
+  }
+  const activity = mergeActivity(base, local, remote)
+  const previousActivity = activityOf(remote)
+  const reported = Object.entries(activity).reduce(
+    (sum, [date, totals]) => sum + totals.attempts - (previousActivity[date]?.attempts ?? 0),
+    0,
   )
   return {
     ...result,
@@ -52,8 +63,9 @@ export function mergeProfiles(base: Profile, local: Profile, remote: Profile): P
     topicDrafts: Object.values(
       changes(sessions(base.topicDrafts), sessions(local.topicDrafts), sessions(remote.topicDrafts)),
     ),
-    attempts: limitHistory(history.sort((a, b) => b.at - a.at)),
-    completed: Math.max(remote.completed + unique.length, local.completed),
+    attempts: limitHistory([...history.values()].sort((a, b) => b.at - a.at)),
+    completed: Math.max(remote.completed + Math.max(added, reported), local.completed),
+    activity,
     daily: {
       date: today,
       ids: union(
@@ -87,13 +99,15 @@ export function importGuest(empty: Profile, guest: Profile, account: Profile, id
   if (account.imports?.includes(id)) return account
   // Prefer existing account answers and active sessions over guest conflicts.
   const merged = mergeProfiles(empty, account, guest)
+  const existing = new Set(account.attempts.map((attempt) => attempt.id))
+  const duplicates = guest.attempts.filter((attempt) => existing.has(attempt.id)).length
   return {
     ...merged,
     name: account.name || guest.name,
     lang: account.lang,
     dark: account.dark,
     goal: hasStudy(account) ? account.goal : guest.goal,
-    completed: account.completed + guest.completed,
+    completed: account.completed + guest.completed - duplicates,
     imports: union(account.imports, [id]),
   }
 }

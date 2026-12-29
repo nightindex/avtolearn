@@ -21,6 +21,7 @@ import {
 import { SignGroups } from './Library'
 import { usePageScrollbar } from './scrollbar'
 import { day, latestPractice, mistakes, type Draft, type Profile, type Page } from './model'
+import { activityDay, activityOf, weekEnding } from './activity'
 import { quantity, type Text } from './i18n'
 import type { Catalog, Ticket } from './catalog'
 
@@ -58,12 +59,9 @@ export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket
   const answered = paused ? Object.keys(paused.answers).length : 0
   const percent = paused ? Math.min(99, Math.round((100 * answered) / paused.run.ids.length)) : 0
   const today = p.daily.date === day() ? p.daily.ids.length : 0
-  const dates = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date()
-    date.setDate(date.getDate() - 6 + i)
-    return date
-  })
-  const active = new Set(p.attempts.map((a) => new Date(a.at).toDateString()))
+  const currentDate = activityDay(Date.now())
+  const dates = weekEnding(currentDate)
+  const active = activityOf(p)
   const labels = {
     ru: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
     uz: ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'],
@@ -193,12 +191,13 @@ export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket
         <div className="week">
           <strong>{t('week')}</strong>
           <ol>
-            {dates.map((date) => {
-              const done = active.has(date.toDateString())
+            {dates.map((key) => {
+              const date = new Date(key + 'T12:00:00')
+              const done = !!active[key]
               return (
                 <li
-                  key={date.toDateString()}
-                  aria-current={date.toDateString() === day() ? 'date' : undefined}
+                  key={key}
+                  aria-current={key === currentDate ? 'date' : undefined}
                 >
                   {labels[p.lang][date.getDay()]}
                   <span

@@ -1,4 +1,4 @@
-import { useSyncExternalStore, useCallback, useEffect, useRef, useState } from 'react'
+import { useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   House,
@@ -92,7 +92,7 @@ function App({ learner }: { learner: Learner }) {
   const [group, setGroup] = useState(0)
   const [libraryTarget, setLibraryTarget] = useState<number>()
   const [searchVisit, setSearchVisit] = useState(0)
-  const [run, setRun] = useState<Run | undefined>(() => draft(p.lang, owner)?.run)
+  const [activeRun, setRun] = useState<Run | undefined>(() => draft(p.lang, owner)?.run)
   const [attempt, setAttempt] = useState(0)
   const [modal, setModal] = useState<'profile' | 'settings' | null>(null)
   const [setup, setSetup] = useState<Run>()
@@ -100,6 +100,11 @@ function App({ learner }: { learner: Learner }) {
   const [drawer, setDrawer] = useState(false)
   const narrow = p.collapsed ?? false
   const [data, setData] = useState<Catalog>()
+  // A history entry can outlive the catalog that started its full-bank session.
+  const run = useMemo(
+    () => activeRun?.fullBank && data && !activeRun.replay ? { ...activeRun, ids: data.ids } : activeRun,
+    [activeRun, data],
+  )
   const [bank, setBank] = useState<Bank>()
   const [error, setError] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -268,15 +273,17 @@ function App({ learner }: { learner: Learner }) {
       </main>
     )
   const warning =
-    status === 'storage' ? (
+    status === 'storage' && !owner ? (
       <p role="alert">{t('storage')}</p>
-    ) : status === 'offline' ? (
+    ) : status === 'offline' || status === 'rejected' || status === 'storage' ? (
       <p role="alert">
-        {t('cloudOffline')}{' '}
-        <button className="text" onClick={learner.sync}>
+        {t(status === 'offline' ? 'cloudOffline' : status === 'storage' ? 'storage' : 'cloudRejected')}{' '}
+        <button className="text" onClick={learner.retry}>
           {t('retry')}
         </button>
       </p>
+    ) : learner.recoveryWarning ? (
+      <p role="alert">{t('recoveryWarning')}</p>
     ) : null
   function toggleQuestion(id: number) {
     change({

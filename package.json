@@ -9,7 +9,7 @@
     "audit:catalog": "python tools/audit-catalog.py",
     "build": "npm run check && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4178 --strictPort",
-    "test": "node --experimental-strip-types tools/check-search.mjs && node --experimental-strip-types tools/check-accounts.mjs"
+    "test": "node --experimental-strip-types tools/check-search.mjs && node --experimental-strip-types tools/check-accounts.mjs && node --experimental-strip-types tools/check-sync.mjs && node --experimental-strip-types tools/check-learning-records.mjs && node --experimental-strip-types tools/check-study-activity.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.0",

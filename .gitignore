@@ -12,3 +12,25 @@ supabase/.temp/
 .impeccable/
 .catalog-audit/
 __pycache__/
+
+# Local documentation and screenshots
+*.md
+/screenshots/
+
+# Editor, OS and temporary files
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+*.swp
+*.tmp
+*.bak
+*.pyc
+
+# Test and tooling output
+/coverage/
+/playwright-report/
+/test-results/
+.vite/
+.cache/
+.eslintcache

@@ -1,4 +1,7 @@
 import { sample, type Language, type Question } from './catalog.ts'
+import { catalogVersion, resumeBank, ticketVersion } from './catalogProgress.ts'
+import { decodeProfile, validDraft, validReading } from './profile.ts'
+import { recordActivity, type Activity } from './activity.ts'
 export type Mode = 'topics' | 'tickets' | 'random' | 'exam' | 'mistakes' | 'saved' | 'bank'
 export type Page =
   | 'home'
@@ -60,6 +63,7 @@ export type Run = {
   origin?: TicketOrigin
 }
 export type Draft = {
+  catalogVersion?: number
   seed?: number
   elapsedMs?: number
   savedAt?: number
@@ -75,8 +79,8 @@ export type Draft = {
 // across languages, because the source uses different IDs for each translation.
 export function draft(lang: Language, owner?: string): Draft | undefined {
   if (history.state?.learner !== owner) return
-  const value = history.state?.avtoDraft as Draft | undefined
-  if (value?.lang === lang && value.run.ids[value.index] !== undefined) return value
+  const value = history.state?.avtoDraft
+  if (validDraft(value) && value.lang === lang) return value
 }
 export function clearDraft() {
   if (history.state?.avtoDraft) history.replaceState(null, '')
@@ -88,6 +92,8 @@ export type AttemptReview = Pick<Draft, 'answers' | 'lang' | 'examLang' | 'seed'
   stoppedOnMistakes?: boolean
 }
 export type Attempt = {
+  id: string
+  ticketVersion?: number
   review?: AttemptReview
   examIds?: number[]
   answered?: number
@@ -201,6 +207,8 @@ export const ticketStatus = (score: number, total: number) =>
   score * 100 >= total * passPercent ? 'passed' : 'failed'
 export type Reading = { last?: number; done: number[]; positions: Record<number, number> }
 export type Profile = {
+  schemaVersion: 1
+  activity?: Activity
   reading?: Reading
   imports?: string[]
   bankDrafts?: Partial<Record<Language, Draft>>
@@ -222,37 +230,35 @@ export type Profile = {
 }
 export const storageKey = 'avtolearn.v2.learner.1'
 export const day = () => new Date().toDateString()
-export function initial(): Profile {
+export function loadGuest() {
+  let saved
   try {
-    const saved = localStorage.getItem(storageKey)
-    if (saved) {
-      const profile: Profile = JSON.parse(saved)
-      // Migrate the most recent remaining attempt for each ticket before history rolls over.
-      if (!profile.ticketResults) {
-        profile.ticketResults = {}
-        for (const a of profile.attempts) {
-          if (a.ticket && !a.partial) profile.ticketResults[a.ticket] ??= a
-        }
-      }
-      // Only migrate once. An empty list may be an intentional reset.
-      profile.mistakeIds ??= Object.keys(profile.latest)
-        .map(Number)
-        .filter((id) => profile.latest[id] === false)
-      if (!profile.reading) {
-        try {
-          const old = JSON.parse(localStorage.getItem('avtolearn.reading.v1') ?? 'null')
-          if (Array.isArray(old?.done) && old.positions) profile.reading = old
-        } catch {}
-      }
-      return profile
-    }
+    saved = localStorage.getItem(storageKey)
   } catch {
-    /* Private browsing may disable storage. */
+    return { profile: emptyProfile(), blocked: false }
   }
-  return emptyProfile()
+  if (saved === null) return { profile: emptyProfile(), blocked: false }
+  try {
+    const profile = decodeProfile(JSON.parse(saved), emptyProfile())
+    if (!profile.reading) {
+      try {
+        const old = JSON.parse(localStorage.getItem('avtolearn.reading.v1') ?? 'null')
+        if (validReading(old)) profile.reading = old
+      } catch {
+        /* Ignore unreadable legacy lesson data. */
+      }
+    }
+    return { profile, blocked: false }
+  } catch {
+    return { profile: emptyProfile(), blocked: true }
+  }
+}
+export function initial() {
+  return loadGuest().profile
 }
 export function emptyProfile(): Profile {
   return {
+    schemaVersion: 1,
     lang: 'uz',
     dark: false,
     name: '',
@@ -290,7 +296,8 @@ export function mixedSessions(p: Profile, catalog: number[]) {
 export function savePractice(p: Profile, value: Draft): Profile {
   if (value.lang !== p.lang) return p
   if (value.run.fullBank) {
-    return { ...p, bankDrafts: { ...p.bankDrafts, [value.lang]: value } }
+    const saved = { ...value, catalogVersion: catalogVersion(value.run.ids) }
+    return { ...p, bankDrafts: { ...p.bankDrafts, [value.lang]: saved } }
   }
   if (!value.index && !Object.keys(value.answers).length) return p
   if (value.run.mode === 'random' && resumable(value.run))
@@ -300,15 +307,14 @@ export function savePractice(p: Profile, value: Draft): Profile {
 }
 export function latestPractice(p: Profile, catalog: number[]) {
   const known = new Set(catalog)
-  return [...(p.topicDrafts ?? []), p.bankDrafts?.[p.lang], ...mixedSessions(p, catalog)]
+  return [...(p.topicDrafts ?? []), resumeBank(p.bankDrafts?.[p.lang], catalog), ...mixedSessions(p, catalog)]
     .filter((d): d is Draft => {
       if (!d || d.lang !== p.lang || d.run.ids[d.index] === undefined) return false
       const { ids, mode, fullBank, topic, topicMode } = d.run
       const answered = Object.keys(d.answers).length
       if ((!answered && !d.index) || answered === ids.length) return false
       if (mode === 'random') return true
-      if (mode === 'bank' && fullBank)
-        return ids.length === catalog.length && ids.every((id, i) => catalog[i] === id)
+      if (mode === 'bank' && fullBank) return true
       return mode === 'topics' && !!topic && !!topicMode && ids.every((id) => known.has(id))
     })
     .sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))[0]
@@ -328,6 +334,7 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>, s
   }
   const partial = !exam && entries.length < run.ids.length
   const attempt = {
+    id: crypto.randomUUID(),
     timed: exam,
     examIds: run.mode === 'exam' && !snapshot ? run.ids : undefined,
     immediateFeedback: run.options?.immediateFeedback,
@@ -336,6 +343,7 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>, s
     mode: run.mode,
     topic: run.topic,
     ticket: run.ticket,
+    ticketVersion: run.ticket ? ticketVersion(run.ids) : undefined,
     score: Object.values(answers).filter(Boolean).length,
     total: exam ? run.ids.length : entries.length,
     partial,
@@ -363,6 +371,7 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>, s
     latest: savedPractice ? p.latest : { ...p.latest, ...answers },
     topicDrafts: run.topicMode && !exam ? otherSessions(p, run) : p.topicDrafts,
     completed: p.completed + 1,
+    activity: recordActivity(p, attempt),
     ticketResults: run.ticket && !partial ? { ...p.ticketResults, [run.ticket]: attempt } : p.ticketResults,
     attempts: limitHistory([{ ...attempt, review }, ...p.attempts]),
     daily: savedPractice ? p.daily : addDaily(p, entries),

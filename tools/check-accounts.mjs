@@ -173,9 +173,9 @@ const timedTopic = record(paused, { ...topic.run, options: timed.options }, { 1:
 assert.equal(timedTopic.latest[1], false)
 assert.deepEqual(timedTopic.topicDrafts, paused.topicDrafts)
 assert.equal(timedTopic.attempts[0].total, topic.run.ids.length)
-assert.equal(latestPractice(paused, ticket.ids), bank)
+assert.deepEqual(latestPractice(paused, ticket.ids).run, bank.run)
 assert.equal(latestPractice({ ...paused, lang: 'ru' }, ticket.ids), undefined)
-assert.equal(latestPractice(paused, [1, 3]), undefined)
+assert.deepEqual(latestPractice(paused, [1, 3]).answers, { 1: 2 })
 assert.equal(latestPractice(record(paused, bank.run, { 1: true }), ticket.ids), topic)
 assert.equal(latestPractice(savePractice(base, { ...bank, index: 0, answers: {} }), ticket.ids), undefined)
 
@@ -250,7 +250,7 @@ assert.deepEqual(savedResult.review.wrong, [])
 assert.deepEqual(savedResult.review.answers, marathon.answers)
 const withErrors = record(base, quick.run, { 1: false }, quick).attempts[0]
 assert.deepEqual(withErrors.review.wrong, [1])
-const attempts = Array.from({ length: 110 }, (_, at) => ({ ...savedResult, at }))
+const attempts = Array.from({ length: 110 }, (_, at) => ({ ...savedResult, id: crypto.randomUUID(), at }))
 const limited = limitHistory(attempts)
 assert.equal(limited.length, 100)
 assert.equal(limited.filter((a) => a.review).length, 10)
@@ -268,14 +268,14 @@ const a = {
   latest: { 1: true },
   saved: [1],
   completed: 1,
-  attempts: [{ mode: 'bank', at: 1, score: 1, total: 1 }],
+  attempts: [{ id: crypto.randomUUID(), mode: 'bank', at: 1, score: 1, total: 1 }],
 }
 const b = {
   ...base,
   latest: { 2: false },
   saved: [2],
   completed: 1,
-  attempts: [{ mode: 'tickets', at: 2, score: 0, total: 1 }],
+  attempts: [{ id: crypto.randomUUID(), mode: 'tickets', at: 2, score: 0, total: 1 }],
 }
 const merged = mergeProfiles(base, a, b)
 assert.deepEqual(merged.latest, { 1: true, 2: false })
@@ -301,6 +301,15 @@ try {
  grant usage on schema auth to authenticated;
  `)
   await pg.exec(readFileSync('supabase/migrations/202612250001_learner_profiles.sql', 'utf8'))
+  // An incomplete legacy profile must not block deployment or be rewritten by the migration.
+  await pg.query('insert into learner_profiles(user_id,profile) values ($1,$2)', [
+    alice, JSON.stringify({ latest: {}, attempts: [] }),
+  ])
+  await pg.exec(readFileSync('supabase/migrations/202612290001_profile_validation.sql', 'utf8'))
+  assert.deepEqual((await pg.query('select profile from learner_profiles')).rows[0].profile, {
+    latest: {}, attempts: [],
+  })
+  await pg.query('delete from learner_profiles where user_id=$1', [alice])
   const insert = (id) =>
     pg.query('insert into public.learner_profiles (user_id,profile) values ($1,$2)', [
       id,
@@ -316,6 +325,18 @@ try {
   await assert.rejects(insert(alice), { code: '42501' })
   await assert.rejects(update(alice, 1), { code: '42501' })
   await pg.exec(`set role authenticated; set request.jwt.claim.sub='${alice}'`)
+  for (const invalid of [
+    { latest: {}, attempts: [] }, { ...base, schemaVersion: 2 }, { ...base, lang: 'invalid' },
+    { ...base, goal: 0 }, { ...base, daily: {} }, { ...base, saved: ['3'] },
+    { ...base, latest: { 1: 'false' } }, { ...base, mistakeIds: null },
+    { ...base, attempts: [1] }, { ...base, bankDrafts: [] }, { ...base, completed: -1 },
+    { ...base, attempts: [{}] }, { ...base, imports: [2] },
+    { ...base, attempts: [{ at: 123, mode: 'exam', score: 21, total: 20 }] },
+    { ...base, name: 'a'.repeat(2097152) },
+  ]) {
+    await assert.rejects(pg.query('insert into learner_profiles(user_id,profile) values ($1,$2)',
+      [alice, JSON.stringify(invalid)]), { code: '23514' })
+  }
   await insert(alice)
   await assert.rejects(insert(bob), { code: '42501' })
   assert.equal((await update(alice, 1)).rows[0].revision, 2)
@@ -328,7 +349,8 @@ try {
   await pg.exec(`set request.jwt.claim.sub='${bob}'`)
   assert.equal((await pg.query('select * from public.learner_profiles')).rows.length, 0)
   assert.equal((await update(alice, 2)).rows.length, 0)
-  await insert(bob)
+  const { schemaVersion, ...unversioned } = base
+  await pg.query('insert into learner_profiles(user_id,profile) values ($1,$2)', [bob, JSON.stringify(unversioned)])
   assert.deepEqual((await pg.query('select user_id from public.learner_profiles')).rows, [{ user_id: bob }])
   await pg.exec(`reset role;delete from auth.users where id='${alice}'`)
   assert.equal((await pg.query('select * from public.learner_profiles')).rows.length, 1)

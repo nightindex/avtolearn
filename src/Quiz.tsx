@@ -23,6 +23,7 @@ import {
   CircleX,
 } from 'lucide-react'
 import { read, media, type Bank, type Language } from './catalog'
+import { resumeBank } from './catalogProgress'
 import { translate, languages, ticketName } from './i18n'
 import {
   clockText,
@@ -148,7 +149,11 @@ export function Quiz({
   retry,
 }: Props) {
   const { replay } = run
-  const [resume] = useState(() => (replay ? undefined : draft(lang, owner)))
+  const [resume] = useState(() => {
+    if (replay) return
+    const saved = draft(lang, owner)
+    return run.fullBank ? resumeBank(saved, run.ids) : saved
+  })
   const exam = isTimed(run)
   const ticket = run.mode === 'tickets'
   const mock = run.mode === 'exam'
