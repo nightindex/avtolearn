@@ -43,6 +43,7 @@ import {
   type Draft,
   evaluatePractice,
   record,
+  sampleExam,
   draft,
   clearDraft,
   type Page,
@@ -317,7 +318,10 @@ function App({ learner }: { learner: Learner }) {
             if (run.mode === 'exam' || run.mode === 'random')
               start({
                 ...run,
-                ids: sample(data.ids, run.ids.length, run.mode === 'exam' || run.options?.shuffleQuestions),
+                ids:
+                  run.mode === 'exam'
+                    ? sampleExam(data.ids, p.attempts, run.ids.length)
+                    : sample(data.ids, run.ids.length, run.options?.shuffleQuestions),
               })
           }}
         />
@@ -454,7 +458,7 @@ function App({ learner }: { learner: Learner }) {
               t={t}
               data={data}
               go={go}
-              exam={() => setSetup({ mode: 'exam', ids: sample(data.ids, 20) })}
+              exam={() => setSetup({ mode: 'exam', ids: sampleExam(data.ids, p.attempts) })}
             />
           ) : page === 'mixed-tests' ? (
             <MixedTests
@@ -473,7 +477,7 @@ function App({ learner }: { learner: Learner }) {
               p={p}
               t={t}
               ids={data.ids}
-              start={() => setSetup({ mode: 'exam', ids: sample(data.ids, 20) })}
+              start={() => setSetup({ mode: 'exam', ids: sampleExam(data.ids, p.attempts) })}
             />
           ) : page === 'topics' ? (
             <Topics

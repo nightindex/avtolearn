@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Clock3, Eye, Flag, ListChecks, Play, Shuffle, X } from 'lucide-react'
+import { Check, CircleX, Clock3, Eye, Flag, ListChecks, Play, Shuffle, X } from 'lucide-react'
 import type { Language } from './catalog'
 import { durationText, languages, quantity, ticketName, type Text } from './i18n'
 import { mixedSizes, passingCount, runMinutes, type Run, type TestOptions } from './model'
@@ -15,6 +15,7 @@ export function readOptions(key: string, lang: Language) {
   const options: TestOptions = {
     language: Object.hasOwn(languages, saved?.language) ? saved.language : lang,
     timed: saved?.timed === true,
+    stopOnThirdMistake: saved?.stopOnThirdMistake === true,
     shuffleAnswers: saved?.shuffleAnswers !== false,
     shuffleQuestions: saved?.shuffleQuestions !== false,
   }
@@ -142,6 +143,18 @@ export function TestFields({
           </button>
         )
       })}
+      {mock && (
+        <button
+          className="answerSwitch"
+          role="switch"
+          aria-checked={!!value.stopOnThirdMistake}
+          onClick={() => change({ ...value, stopOnThirdMistake: !value.stopOnThirdMistake })}
+        >
+          <CircleX aria-hidden="true" />
+          {t('stopOnThirdMistake')}
+          <i aria-hidden="true" />
+        </button>
+      )}
     </>
   )
 }

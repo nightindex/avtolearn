@@ -19,6 +19,7 @@ import {
   clockText,
   isTimed,
   passingCount,
+  reachedMistakeLimit,
   ticketStatus,
   type Draft,
   type Page,
@@ -71,6 +72,7 @@ export function QuizResult({
   const total = exam ? run.ids.length : answered
   const graded = exam || (!!run.ticket && !skipped)
   const verdict = ticketStatus(correct, total)
+  const stoppedOnMistakes = run.replay ? run.replay.stoppedOnMistakes : reachedMistakeLimit(run, results)
   const missed = run.ids.filter((id) => results[id] === false)
   const partial = !exam && skipped > 0
   const primaryReview = missed.length ? missed : skipped ? unanswered : undefined
@@ -108,6 +110,7 @@ export function QuizResult({
       )}
       {graded && (
         <p>
+          {stoppedOnMistakes && <>{t('stoppedOnMistakes')} </>}
           {t('passRequirement')
             .replace('{min}', String(passingCount(total)))
             .replace('{total}', String(total))}

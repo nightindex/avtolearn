@@ -380,6 +380,16 @@ const words = {
     'Javobsiz savollar uchun ball berilmaydi.',
     'Жавобсиз саволлар учун балл берилмайди.',
   ],
+  stopOnThirdMistake: [
+    'Завершать экзамен после третьей ошибки',
+    'Uchinchi xatoda imtihonni yakunlash',
+    'Учинчи хатода имтиҳонни якунлаш',
+  ],
+  stoppedOnMistakes: [
+    'Экзамен завершился автоматически после третьей ошибки.',
+    'Uchinchi xatodan so‘ng imtihon avtomatik yakunlandi.',
+    'Учинчи хатодан сўнг имтиҳон автоматик якунланди.',
+  ],
   keyboard: ['Горячие клавиши', 'Tezkor tugmalar', 'Тезкор тугмалар'],
   pickAnswer: ['Выбрать ответ', 'Javobni tanlash', 'Жавобни танлаш'],
   textSize: ['Размер текста', 'Matn o‘lchami', 'Матн ўлчами'],

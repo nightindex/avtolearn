@@ -34,6 +34,7 @@ import {
   orderedAnswers,
   selectedAnswer,
   passingCount,
+  reachedMistakeLimit,
   type Draft,
   type Page,
   type Run,
@@ -313,6 +314,7 @@ export function Quiz({
         ? !archivedWrong.has(item.id)
         : (translated[item.id]?.correct ?? selectedAnswer(bank.items[item.id], answers[item.id])?.correct ?? false)
   const answered = Object.keys(results).length
+  const mistakeLimitReached = reachedMistakeLimit(run, results)
   const earlyFail = exam && answered < passingCount(run.ids.length)
   function finish() {
     if (replay || finished.current) return
@@ -330,8 +332,9 @@ export function Quiz({
     return () => clearInterval(timer)
   }, [exam, stage, until])
   useEffect(() => {
-    if (exam && seconds === 0) finish()
-  }, [seconds])
+    // Finish after the answer and its translation have been saved in this render.
+    if (stage === 'quiz' && exam && (seconds === 0 || mistakeLimitReached)) finish()
+  }, [stage, exam, seconds, mistakeLimitReached])
   function move(i: number) {
     setIndex(i)
     window.scrollTo(0, 0)

@@ -16,6 +16,7 @@ import {
   orderedAnswers,
   selectedAnswer,
   passingCount,
+  reachedMistakeLimit,
   ticketStatus,
   latestPractice,
   isTimed,
@@ -23,6 +24,7 @@ import {
   mixedSessions,
   mistakes,
   record,
+  sampleExam,
   savePractice,
 } from '../src/model.ts'
 
@@ -46,6 +48,27 @@ assert.deepEqual(exam.daily.ids, [1, 2])
 assert.deepEqual(exam.latest, { 1: true, 2: false })
 const examRun = { mode: 'exam', ids: Array.from({ length: 20 }, (_, i) => i + 1) }
 const timed = { ...ticket, ids: examRun.ids, options: { timed: true, shuffleAnswers: true, language: 'ru' } }
+const strictExam = { ...examRun, options: { ...timed.options, stopOnThirdMistake: true } }
+const twoMistakes = { 1: false, 3: true, 4: false }
+const threeMistakes = { ...twoMistakes, 9: false }
+assert.equal(reachedMistakeLimit(strictExam, twoMistakes), false)
+assert.equal(reachedMistakeLimit(strictExam, threeMistakes), true)
+assert.equal(reachedMistakeLimit(examRun, threeMistakes), false)
+assert.equal(reachedMistakeLimit({ ...examRun, options: { stopOnThirdMistake: false } }, threeMistakes), false)
+for (const mode of ['tickets', 'random', 'topics', 'bank', 'mistakes', 'saved']) {
+  assert.equal(reachedMistakeLimit({ ...strictExam, mode }, threeMistakes), false)
+}
+const stopped = record(base, strictExam, threeMistakes, {
+  lang: 'uz',
+  answers: { 1: 11, 3: 33, 4: 44, 9: 99 },
+})
+assert.equal(stopped.attempts[0].review.stoppedOnMistakes, true)
+assert.equal(stopped.attempts[0].review.answers[9], 99)
+assert.equal(stopped.attempts[0].answered, 4)
+assert.equal(stopped.attempts[0].score, 1)
+assert.equal(stopped.attempts[0].total, 20)
+assert.deepEqual(stopped.latest, threeMistakes)
+assert.deepEqual(mistakes(stopped), [1, 4, 9])
 const failed = record(base, timed, { 1: true })
 assert.equal(failed.ticketResults[1].total, 20)
 assert.equal(ticketStatus(failed.ticketResults[1].score, failed.ticketResults[1].total), 'failed')
@@ -157,6 +180,38 @@ assert.equal(latestPractice(record(paused, bank.run, { 1: true }), ticket.ids), 
 assert.equal(latestPractice(savePractice(base, { ...bank, index: 0, answers: {} }), ticket.ids), undefined)
 
 const pool = Array.from({ length: 600 }, (_, i) => i + 1)
+// Ten recorded mock exams stay excluded regardless of shuffled positions or early failure.
+let learner = base
+const rotation = pool.slice(0, 220)
+const rounds = []
+for (let i = 0; i < 12; i++) {
+  const ids = sampleExam(rotation, learner.attempts)
+  assert.equal(ids.length, 20)
+  assert.equal(new Set(ids).size, 20)
+  const recent = new Set(rounds.slice(-10).flat())
+  assert.ok(ids.every((id) => !recent.has(id)))
+  rounds.push(ids)
+  const answers = Object.fromEntries(ids.slice(0, 3).map((id) => [id, false]))
+  learner = record(learner, { ...strictExam, ids }, answers, { lang: 'uz', answers: {} })
+}
+assert.deepEqual(new Set(rounds[11]), new Set(rounds[0]))
+assert.equal(learner.attempts[10].review, undefined)
+assert.deepEqual(learner.attempts[10].examIds, rounds[1])
+const oldExam = learner.attempts[10]
+const practice = { ...learner.attempts[0], mode: 'tickets' }
+const interleaved = limitHistory([...Array(10).fill(practice), learner.attempts[1]])
+assert.deepEqual(interleaved[10].examIds, rounds[10])
+const newExam = sampleExam([...rounds[10], ...rounds[11]], interleaved)
+assert.deepEqual(new Set(newExam), new Set(rounds[11]))
+// A small or changed catalog can reuse older questions, never removed IDs or duplicates.
+const small = [...rounds[0], ...rounds[1], 999]
+const newest = { ...oldExam, examIds: [...rounds[0], 1000] }
+const fallback = sampleExam(small, [newest, oldExam])
+assert.equal(new Set(fallback).size, 20)
+assert.ok(fallback.includes(999))
+assert.ok(fallback.every((id) => id === 999 || rounds[1].includes(id)))
+assert.deepEqual(new Set(sampleExam([1, 2, 3], [newest])), new Set([1, 2, 3]))
+assert.deepEqual(new Set(sampleExam(examRun.ids, [{ mode: 'exam' }])), new Set(examRun.ids))
 assert.deepEqual(mixedSizes, [10, 20, 50, 100, 200, 500])
 assert.deepEqual(mixedSizes.slice(0, -1).map(durationMinutes), [13, 25, 63, 125, 250])
 for (const count of mixedSizes) {

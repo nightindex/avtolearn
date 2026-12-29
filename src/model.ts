@@ -1,4 +1,4 @@
-import type { Language, Question } from './catalog'
+import { sample, type Language, type Question } from './catalog.ts'
 export type Mode = 'topics' | 'tickets' | 'random' | 'exam' | 'mistakes' | 'saved' | 'bank'
 export type Page =
   | 'home'
@@ -42,6 +42,7 @@ export type TestOptions = {
   language: Language
   timed: boolean
   immediateFeedback?: boolean
+  stopOnThirdMistake?: boolean
   shuffleAnswers: boolean
   shuffleQuestions?: boolean
 }
@@ -84,9 +85,11 @@ export type AttemptReview = Pick<Draft, 'answers' | 'lang' | 'examLang' | 'seed'
   ids: number[]
   elapsed: number
   wrong: number[]
+  stoppedOnMistakes?: boolean
 }
 export type Attempt = {
   review?: AttemptReview
+  examIds?: number[]
   answered?: number
   timed?: boolean
   immediateFeedback?: boolean
@@ -108,6 +111,31 @@ export const durationMinutes = (count: number) => Math.ceil((count * 25) / 20)
 // Templates keep the full exam clock even while the newest ticket is incomplete.
 export const runMinutes = (run: Run) => run.mode === 'tickets' ? 25 : durationMinutes(run.ids.length)
 export const passingCount = (count: number) => Math.ceil((count * passPercent) / 100)
+export function reachedMistakeLimit(run: Run, results: Record<number, boolean>) {
+  return (
+    run.mode === 'exam' &&
+    run.options?.stopOnThirdMistake === true &&
+    Object.values(results).filter((correct) => correct === false).length >= 3
+  )
+}
+
+export function sampleExam(ids: number[], attempts: Attempt[], count = 20) {
+  // Keep all questions from a submitted mock exam out of immediate retries, even after an early stop.
+  const recent = attempts.filter((a) => a.mode === 'exam' && (a.review || a.examIds)).slice(0, 10)
+  const age = new Map<number, number>()
+  recent.forEach((attempt, index) => {
+    for (const id of attempt.review?.ids ?? attempt.examIds ?? []) {
+      if (!age.has(id)) age.set(id, index)
+    }
+  })
+  const fresh = ids.filter((id) => !age.has(id))
+  if (fresh.length >= count) return sample(fresh, count)
+
+  // On smaller catalogs, fill only the shortage from the oldest exams, breaking ties randomly.
+  const seen = ids.filter((id) => age.has(id))
+  const oldest = sample(seen, seen.length).sort((a, b) => age.get(b)! - age.get(a)!)
+  return sample([...fresh, ...oldest.slice(0, count - fresh.length)], count)
+}
 export function clockText(seconds: number) {
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
@@ -124,7 +152,7 @@ export function limitHistory(attempts: Attempt[]) {
   return attempts.slice(0, 100).map((attempt, i) => {
     if (i < 10 || !attempt.review) return attempt
     const { review, ...summary } = attempt
-    return summary
+    return attempt.mode === 'exam' ? { ...summary, examIds: review.ids } : summary
   })
 }
 export function attemptStats(a: Attempt) {
@@ -301,6 +329,7 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>, s
   const partial = !exam && entries.length < run.ids.length
   const attempt = {
     timed: exam,
+    examIds: run.mode === 'exam' && !snapshot ? run.ids : undefined,
     immediateFeedback: run.options?.immediateFeedback,
     size: run.ids.length,
     answered: entries.length,
@@ -322,6 +351,7 @@ export function record(p: Profile, run: Run, answers: Record<number, boolean>, s
     elapsed: Math.floor((snapshot.elapsedMs ?? 0) / 1000),
     seed: snapshot.seed,
     wrong,
+    stoppedOnMistakes: reachedMistakeLimit(run, answers) || undefined,
   }
   return {
     ...p,
