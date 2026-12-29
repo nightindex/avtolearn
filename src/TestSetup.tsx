@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Clock3, Eye, Flag, ListChecks, Play, Shuffle, X } from 'lucide-react'
 import type { Language } from './catalog'
 import { durationText, languages, quantity, ticketName, type Text } from './i18n'
-import { durationMinutes, mixedSizes, passingCount, type Run, type TestOptions } from './model'
+import { mixedSizes, passingCount, runMinutes, type Run, type TestOptions } from './model'
 import './testSetup.css'
 
 export function readOptions(key: string, lang: Language) {
@@ -205,7 +205,7 @@ export function TestSetup({
             <ListChecks />
             {quantity(count, t)}
             <Clock3 />
-            {durationText(durationMinutes(count), t)}
+            {durationText(runMinutes(run), t)}
           </div>
         )}
         <TestFields t={t} value={options} change={setOptions} mock={mock} ticket={ticket} />
@@ -213,9 +213,9 @@ export function TestSetup({
           <div className="testRules">
             <strong>{t('ticketRuleTitle')}</strong>{' '}
             {t('ticketRule')
-              .replace('{count}', String(count))
-              .replace('{minutes}', String(durationMinutes(count)))
-              .replace('{limit}', String(count - passingCount(count)))}
+              .replace('{questions}', quantity(count, t))
+              .replace('{minutes}', String(runMinutes(run)))
+              .replace('{min}', String(passingCount(count)))}
           </div>
         ) : (
           <div className="testRules">

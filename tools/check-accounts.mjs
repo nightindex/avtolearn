@@ -12,7 +12,9 @@ import {
   evaluatePractice,
   explanationText,
   durationMinutes,
+  runMinutes,
   orderedAnswers,
+  selectedAnswer,
   passingCount,
   ticketStatus,
   latestPractice,
@@ -55,6 +57,18 @@ assert.equal(durationMinutes(20), 25)
 assert.equal(durationMinutes(50), 63)
 assert.equal(ticketStatus(18, 20), 'passed')
 assert.equal(ticketStatus(17, 20), 'failed')
+const shortTicket = { ...timed, ticket: 66, ids: [12315, 12318, 12321, 12324] }
+assert.equal(runMinutes(shortTicket), 25)
+assert.equal(runMinutes({ ...shortTicket, mode: 'topics' }), 5)
+assert.equal(passingCount(4), 4)
+const shortResult = record(base, shortTicket, { 12315: true, 12318: false, 12321: true, 12324: true })
+assert.equal(shortResult.latest[12318], false)
+assert.deepEqual(mistakes(shortResult), [12318])
+const corrected = evaluatePractice(shortResult, 12318, true)
+assert.equal(corrected.latest[12318], true)
+assert.deepEqual(mistakes(corrected), [])
+assert.equal(corrected.ticketResults[66].score, 3)
+assert.equal(corrected.ticketResults[66].total, 4)
 for (const immediateFeedback of [true, false]) {
   const run = { ...timed, options: { ...timed.options, immediateFeedback } }
   const answers = Object.fromEntries(run.ids.map((id, index) => [id, index < 18]))
@@ -91,6 +105,12 @@ for (const lang of ['ru', 'uz', 'uz-cyrl']) {
   assert.ok(explanationText(numbered).endsWith(numbered.answers.find((a) => a.correct).text + '.'))
   assert.ok(!explanationText(numbered).includes(': 2. '))
 }
+const intersection = JSON.parse(readFileSync('public/catalog/uz-cyrl.json', 'utf8')).items[8032]
+for (const [previous, current] of [[190144, 186989], [190145, 186987], [190146, 186988]]) {
+  assert.equal(selectedAnswer(intersection, previous)?.id, current)
+  assert.equal(selectedAnswer(intersection, previous)?.correct, previous === 190145)
+}
+assert.equal(selectedAnswer(intersection, undefined), undefined)
 const early = record(base, examRun, { 1: true })
 assert.equal(early.attempts[0].total, 20)
 assert.equal(early.attempts[0].score, 1)

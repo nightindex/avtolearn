@@ -33,6 +33,21 @@ Serve the entire `dist/` directory at the web root. Preview runs at http://127.0
 - `tools/check-catalog.mjs` checks question integrity, ticket references and media availability during the build.
 - `DESIGN.md` describes the visual system.
 
+## Compare tickets with EAvtoTalim
+
+Run `npm run audit:catalog` from the project root. The live audit needs Python 3.10+, Chrome and the Python packages installed by `python -m pip install playwright requests`. Sign in through the Chrome window and leave the dashboard open. The tool reads available templates in all three languages without submitting answers. It uses a temporary browser session and keeps the downloaded questions, media fingerprints and `report.json` in the Git-ignored `.catalog-audit/` directory.
+
+The audit checks ticket membership and order, titles, answer IDs and grading, explanations, topic membership and media. It reports unexpected differences with a nonzero exit code and leaves the app catalog unchanged. It matches translations by their positions within the source ticket and uses Uzbek Latin IDs for shared progress. Review any order changes before importing updates. The comparison normalizes whitespace, the source placeholder in question 10981 and the known Cyrillic variant of question 8032 in ticket 30.
+
+| Command | Behavior |
+| --- | --- |
+| `npm run audit:catalog` | Fetch fresh questions and compare media sizes and SHA-256 hashes of the last 4 KiB. Changes earlier in a same-size file can go undetected. |
+| `npm run audit:catalog -- --full` | Download and hash all media in full. This uses several GB of bandwidth. |
+| `npm run audit:catalog -- --resume` | Continue an interrupted audit using already saved tickets and media checks. Repeat `--full` for a full audit. |
+| `npm run audit:catalog -- --offline` | Compare the current local catalog against the previous snapshot with Python alone. |
+
+Run `npm run check` and `npm test` after applying changes. Keep answer IDs from retired variants in `legacyIds` on the corresponding answer so that saved attempts still display the original selection.
+
 
 ## Login and guest access
 

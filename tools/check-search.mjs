@@ -13,6 +13,7 @@ for (const lang of ['ru', 'uz', 'uz-cyrl']) {
   assert.equal(search('qzxxxyyy').size, 0)
   assert.equal(search('65').keys().next().value, 'tickets')
   assert.equal(search('№65').get('tickets')[0].ticket.id, 65)
+  assert.deepEqual(search('№66').get('tickets')[0].ticket.ids, [12315, 12318, 12321, 12324])
   assert.equal(search('#65').get('bank')[0].id, data.ids[64])
   assert.equal(search('3.27').get('signs')[0].code, '3.27')
   assert.equal(search('125').get('penalties')[0].code, '125')

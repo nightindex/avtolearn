@@ -208,7 +208,7 @@ export function GlobalSearch({ data, bank, t, lang, owner, select }: Props) {
               <>
                 <div className="findHeading">{t('trySearch')}</div>
                 <div className="findExamples">
-                  {['65', '3.27', t('exampleSearch')].map((value) => (
+                  {[String(data.tickets.at(-1)?.id ?? 1), '3.27', t('exampleSearch')].map((value) => (
                     <button key={value} onClick={() => update(value)}>
                       {value}
                     </button>

@@ -83,7 +83,7 @@ export function Tickets({ tickets, bank, profile, t, start, save, resetTickets, 
     list[0]
   const next = suggestion?.ticket
   const image = next?.ids
-    .map((id) => (bank.exceptions[next.id + ':' + id] ?? bank.items[id])?.image)
+    .map((id) => bank.items[id]?.image)
     .find(Boolean)
   const name = (id: number) => ticketName(id, t)
 

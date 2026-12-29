@@ -37,7 +37,8 @@ type Props = {
 }
 export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket }: Props) {
   usePageScrollbar()
-  const updateKey = 'avtolearn.dismissed.ticket65.1240.' + (owner ?? 'guest')
+  const updatedTicket = data.tickets.at(-1)
+  const updateKey = `avtolearn.dismissed.ticket${updatedTicket?.id}.${updatedTicket?.ids.length}.${owner ?? 'guest'}`
   const [dismissed, setDismissed] = useState(() => {
     try {
       return localStorage.getItem(updateKey) === '1'
@@ -45,7 +46,6 @@ export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket
       return false
     }
   })
-  const updatedTicket = data.tickets.find((ticket) => ticket.id === 65 && ticket.ids.includes(12309))
   function dismiss() {
     setDismissed(true)
     try {
@@ -160,7 +160,9 @@ export function Home({ t, data, p, go, exam, editGoal, resume, owner, openTicket
           <div className="ticketUpdate">
             <Megaphone />
             <button onClick={() => openTicket(updatedTicket)}>
-              {t('newTicketQuestions')}
+              {t('newTicketQuestions')
+                .replace('{n}', String(updatedTicket.id))
+                .replace('{questions}', quantity(updatedTicket.ids.length, t))}
               <span>
                 {t('viewTicket')} <ArrowRight />
               </span>

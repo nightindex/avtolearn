@@ -27,11 +27,12 @@ import { translate, languages, ticketName } from './i18n'
 import {
   clockText,
   draft,
-  durationMinutes,
+  runMinutes,
   explanationText,
   isTimed,
   resumable,
   orderedAnswers,
+  selectedAnswer,
   passingCount,
   type Draft,
   type Page,
@@ -192,7 +193,7 @@ export function Quiz({
   const [answers, setAnswers] = useState<Record<number, number>>(replay?.answers ?? resume?.answers ?? {})
   const [stage, setStage] = useState<'quiz' | 'result' | 'review'>(replay ? 'result' : 'quiz')
   const [reviewIds, setReviewIds] = useState<number[]>()
-  const duration = durationMinutes(run.ids.length) * 60000
+  const duration = runMinutes(run) * 60000
   const [until] = useState(() => resume?.until ?? Date.now() + duration)
   const [started] = useState(() => (exam ? until - duration : Date.now() - (resume?.elapsedMs ?? 0)))
   const [elapsed, setElapsed] = useState(replay?.elapsed ?? 0)
@@ -286,9 +287,8 @@ export function Quiz({
     window.addEventListener('pagehide', save)
     return () => window.removeEventListener('pagehide', save)
   }, [run, lang, answers, index, until, stage, translated, requested, onSavePractice, owner])
-  const lookup = (source: Bank, id: number) => source.exceptions[run.ticket + ':' + id] ?? source.items[id]
   const ids = stage === 'review' && reviewIds ? reviewIds : run.ids
-  const questions = ids.map((id) => lookup(current.bank, id))
+  const questions = ids.map((id) => current.bank.items[id])
   const q = questions[index]
   const preload = stage !== 'result' && !pending
   useUpcomingImages(
@@ -301,6 +301,7 @@ export function Quiz({
   const showDetails = reveal && (!mock || stage === 'review')
   const answerLang = translated[q.id]?.lang ?? replay?.lang ?? lang
   const foreign = picked !== undefined && answerLang !== current.lang
+  const selected = foreign ? undefined : selectedAnswer(q, picked)
   const title = run.ticket ? ticketName(run.ticket, t) : t(run.topic ?? run.mode)
   const marked = saved.includes(q.id)
   const results: Record<number, boolean> = {}
@@ -310,8 +311,7 @@ export function Quiz({
       // Answer IDs, option counts and order vary across translations.
       results[item.id] = archivedWrong
         ? !archivedWrong.has(item.id)
-        : (translated[item.id]?.correct ??
-          lookup(bank, item.id).answers.some((a) => a.id === answers[item.id] && a.correct))
+        : (translated[item.id]?.correct ?? selectedAnswer(bank.items[item.id], answers[item.id])?.correct ?? false)
   const answered = Object.keys(results).length
   const earlyFail = exam && answered < passingCount(run.ids.length)
   function finish() {
@@ -634,7 +634,7 @@ export function Quiz({
           )}
           <div className="answers">
             {choices.map((a, i) => {
-              const active = !foreign && a.id === picked
+              const active = a === selected
               const showCorrect = a.correct && (showDetails || (active && reveal))
               return (
                 <button

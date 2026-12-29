@@ -28,7 +28,13 @@ No written grant or open licence covering the educational collections was locate
 
 The comparison used the archived `data/site-data.json` and download tools at commit `be805c7`. Records were matched by ID and compared by exact string equality with the current catalog. Matches indicate provenance. They do not identify the ultimate rights holder.
 
-On 27 December 2026, the [EAvtoTalim](https://eavtotalim.uz/) ticket 65 update added ten questions in three languages, six images and six videos. The catalog now contains 1,240 questions and 1,504 exam media files. Ticket 65 uses all 19 source questions and retains question 12095 from the previous local ticket to keep the 20-question format. Include these additions in the rights review.
+On 27 December 2026, the [EAvtoTalim](https://eavtotalim.uz/) ticket 65 update added ten questions in three languages, six images and six videos. Ticket 65 temporarily retained question 12095 to supplement its 19 source questions.
+
+On 29 December 2026, EAvtoTalim supplied question 12312 for ticket 65 and four questions for ticket 66. Question 12095 remains in ticket 62. This update added five questions in three languages, four images and four videos. A comparison of all 20 questions in ticket 65 across the three languages also identified a revised image and video for question 12306. Both files were replaced. Include both updates in the rights review.
+
+[PrepDrive](https://account.prepdrive.uz/tests) listed four questions for ticket 66. None of the five new IDs appeared in the checked topic sets for intersections, mandatory signs, maneuvers, road user duties or vehicle condition. The local assignments are inferred from similar questions. Question 12315 follows PrepDrive’s placement of 11785 under mandatory signs. Questions 12312 and 12318 cover intersections, 12321 covers pedestrian duties and 12324 covers tire condition.
+
+The 29 December 2026 comparison covered 66 EAvtoTalim templates in three languages. It checked 3,912 localized entries and sampled 4,489 distinct media URLs by file size and final 4 KiB. The Uzbek Latin version of question 11709 now uses the numbered image from the source. Question 12101 now uses the video already shared by Russian and Cyrillic Uzbek. The Cyrillic version of question 10981 fills the source placeholder from the Uzbek Latin explanation. Cyrillic question 8032 now uses the version from tickets 11 and 13 in ticket 30 and topic practice. The previous ticket 30 answer IDs remain readable in saved attempts.
 
 | Collection | Evidence and remaining work |
 | --- | --- |

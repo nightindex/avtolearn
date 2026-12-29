@@ -5,7 +5,7 @@ export type Question = {
   image: string
   video: string
   explanation: string
-  answers: { id: number; text: string; correct: boolean }[]
+  answers: { id: number; text: string; correct: boolean; legacyIds?: number[] }[]
 }
 export type Ticket = { id: number; ids: number[] }
 export type Sign = {
@@ -44,7 +44,7 @@ export type Catalog = {
   roadSigns: Sign[]
   penalties: Fine[]
 }
-export type Bank = { items: Record<number, Question>; exceptions: Record<string, Question> }
+export type Bank = { items: Record<number, Question> }
 // Some source titles contain the remainder of the number after the group prefix.
 export function signLabel(sign: Sign) {
   const parts = sign.code === String(sign.typeId) ? sign.title.match(/^(\d+(?:\.\d+)*)\.?\s+(.+)$/) : null

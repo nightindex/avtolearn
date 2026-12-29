@@ -105,6 +105,8 @@ export const isTimed = (run: Run) =>
 export const resumable = (run: Run) =>
   !isTimed(run) && !!(run.topicMode || run.fullBank || run.mode === 'random')
 export const durationMinutes = (count: number) => Math.ceil((count * 25) / 20)
+// Templates keep the full exam clock even while the newest ticket is incomplete.
+export const runMinutes = (run: Run) => run.mode === 'tickets' ? 25 : durationMinutes(run.ids.length)
 export const passingCount = (count: number) => Math.ceil((count * passPercent) / 100)
 export function clockText(seconds: number) {
   const hours = Math.floor(seconds / 3600)
@@ -145,6 +147,10 @@ export function explanationText(q: Question) {
   return q.explanation.replace(/((?:ответ|жавоб|javob):\s*)[1-6]\.\s+(.+)$/i, (match, label, text) =>
     q.answers.some((a) => a.correct && a.text === text.replace(/\.$/, '')) ? label + text : match,
   )
+}
+// A saved attempt can predate the consolidation of duplicate answer sets.
+export function selectedAnswer(q: Question, id: number | undefined) {
+  return id === undefined ? undefined : q.answers.find((a) => a.id === id || a.legacyIds?.includes(id))
 }
 export function orderedAnswers(q: Question, seed?: number) {
   if (

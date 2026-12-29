@@ -10,3 +10,5 @@ supabase/.temp/
 .DS_Store
 .taste-skill/
 .impeccable/
+.catalog-audit/
+__pycache__/

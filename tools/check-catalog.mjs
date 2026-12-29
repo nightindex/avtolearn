@@ -10,7 +10,8 @@ function read(name) {
 }
 
 const { ids, tickets, penalties } = read('index')
-const sections = Object.values(JSON.parse(readFileSync('src/topics.json', 'utf8')))
+const groups = JSON.parse(readFileSync('src/topics.json', 'utf8'))
+const sections = Object.values(groups)
 assert.deepEqual(sections.map(section => Object.keys(section).length), [2, 25, 9])
 const topics = sections.flatMap(section => Object.values(section))
 assert.ok(topics.every(group => group.length > 0))
@@ -32,16 +33,28 @@ for (const fine of penalties) {
   assert.match(fine.rate, /^(⅓|\d+(\.\d+)?(-\d+)?)$/)
   assert.match(fine.anchor, /^\d+$/)
 }
+assert.deepEqual(tickets.map(t => t.id), tickets.map((_, i) => i + 1))
+assert.deepEqual(new Set(tickets.flatMap(t => t.ids)), new Set(ids), 'Every question must appear in a ticket')
+// The completed source ticket replaced the temporary copy of 12095 from ticket 62.
+const ticket65 = tickets.find(ticket => ticket.id === 65)
+assert.ok(ticket65.ids.includes(12312) && !ticket65.ids.includes(12095))
+assert.ok(groups.topic_rules.topic_cross.includes(12312))
 for (const ticket of tickets) {
-  assert.equal(ticket.ids.length, 20, 'Expected 20 questions in template ' + ticket.id)
+  // The source published ticket 66 with four questions on 29 December 2026.
+  assert.equal(ticket.ids.length, ticket.id === 66 ? 4 : 20, 'Unexpected question count in template ' + ticket.id)
   assert.equal(new Set(ticket.ids).size, ticket.ids.length)
   assert.ok(ticket.ids.every(id => ids.includes(id)))
 }
 for (const lang of ['ru', 'uz', 'uz-cyrl']) {
-  const { items, exceptions } = read(lang)
-  for (const question of [...ids.map(id => items[id]), ...Object.values(exceptions)]) {
+  const { items, exceptions = {} } = read(lang)
+  assert.deepEqual(exceptions, {}, 'Use a shared question for all tickets and topics')
+  for (const id of ids) {
+    const question = items[id]
+    assert.equal(question?.id, id)
     assert.ok(question?.title && question.answers.length >= 2)
     assert.equal(question.answers.filter(answer => answer.correct).length, 1)
+    const answerIds = question.answers.flatMap(a => [a.id, ...(a.legacyIds ?? [])])
+    assert.equal(new Set(answerIds).size, answerIds.length, 'Ambiguous answer ID for ' + id)
   }
 }
 for (const path of assets) assert.ok(statSync('public/' + path).size, path)
