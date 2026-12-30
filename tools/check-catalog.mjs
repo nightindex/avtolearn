@@ -39,15 +39,18 @@ assert.deepEqual(new Set(tickets.flatMap(t => t.ids)), new Set(ids), 'Every ques
 const ticket65 = tickets.find(ticket => ticket.id === 65)
 assert.ok(ticket65.ids.includes(12312) && !ticket65.ids.includes(12095))
 assert.ok(groups.topic_rules.topic_cross.includes(12312))
+// PrepDrive topic 519 covers the supplementary plates that mark the stopping restriction.
+assert.ok(groups.topic_rules.topic_plates.includes(12327))
 for (const ticket of tickets) {
-  // The source published ticket 66 with four questions on 29 December 2026.
-  assert.equal(ticket.ids.length, ticket.id === 66 ? 4 : 20, 'Unexpected question count in template ' + ticket.id)
+  // Ticket 66 has five questions as of 30 December 2026.
+  assert.equal(ticket.ids.length, ticket.id === 66 ? 5 : 20, 'Unexpected question count in template ' + ticket.id)
   assert.equal(new Set(ticket.ids).size, ticket.ids.length)
   assert.ok(ticket.ids.every(id => ids.includes(id)))
 }
 for (const lang of ['ru', 'uz', 'uz-cyrl']) {
   const { items, exceptions = {} } = read(lang)
   assert.deepEqual(exceptions, {}, 'Use a shared question for all tickets and topics')
+  assert.ok(items[12327]?.image && items[12327].video && items[12327].explanation.trim())
   for (const id of ids) {
     const question = items[id]
     assert.equal(question?.id, id)

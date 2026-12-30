@@ -24,7 +24,7 @@ for (const p of [
 ])
   assert.throws(() => decode(p), ProfileError)
 
-const oldIds = ids.filter((id) => ![12312, 12315, 12318, 12321, 12324].includes(id))
+const oldIds = ids.filter((id) => ![12312, 12315, 12318, 12321, 12324, 12327].includes(id))
 const draft = {
   lang: 'uz',
   run: { mode: 'bank', fullBank: true, ids: oldIds },
@@ -58,6 +58,13 @@ const pass = (t) =>
   )
 assert.equal(currentTicketResult(pass(prior), t65), undefined)
 assert.equal(currentTicketResult(pass(t65), t65).score, 20)
+const t66 = tickets.find((t) => t.id === 66)
+const original66 = { id: 66, ids: [12315, 12318, 12321, 12324] }
+const oldResult = decode(pass(original66))
+assert.equal(currentTicketResult(oldResult, t66), undefined)
+assert.equal(oldResult.attempts[0].score, 4)
+assert.equal(oldResult.latest[12327], undefined)
+assert.equal(currentTicketResult(pass(t66), t66).score, 5)
 for (const ticket of tickets) {
   const p = pass(ticket)
   delete p.ticketResults[ticket.id].ticketVersion
@@ -65,7 +72,8 @@ for (const ticket of tickets) {
   assert.equal(currentTicketResult(decode(p), ticket).score, ticket.ids.length)
   const old = { ...p, attempts: [] }
   delete old.ticketResults[ticket.id].ticketVersion
-  assert.equal(!!currentTicketResult(decode(old), ticket), ticket.id !== 65)
+  // The frozen legacy signatures predate both the replacement in 65 and the expansion of 66.
+  assert.equal(!!currentTicketResult(decode(old), ticket), ![65, 66].includes(ticket.id))
 }
 const cleared = decode({ ...legacy, attempts: pass(t65).attempts, ticketResults: {} })
 assert.deepEqual(cleared.ticketResults, {})
